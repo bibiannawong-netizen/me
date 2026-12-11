@@ -1,8 +1,8 @@
 // ME — More: profile, devices, trash, about & status, sign out.
-import { api } from '../api.js';
-import { me, update, restore, sync, getState } from '../store.js';
-import { APP_VERSION } from '../config.js';
-import { esc, icon, toast, toastError, confirmDialog, busy, relativeTime } from '../ui.js';
+import { api } from './api.js';
+import { me, update, restore, sync, getState } from './store.js';
+import { APP_VERSION } from './config.js';
+import { esc, icon, toast, toastError, confirmDialog, busy, relativeTime } from './ui.js';
 
 const soonRow = (ic, title, sub) =>
   `<div class="row" style="cursor:default;opacity:.75"><span class="icon">${icon(ic)}</span><span class="body"><span class="title">${esc(title)}</span>

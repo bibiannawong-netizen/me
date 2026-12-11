@@ -1,5 +1,5 @@
 // ME — sections that arrive in later phases. Each shows what is coming.
-import { esc } from '../ui.js';
+import { esc } from './ui.js';
 
 function soon(emoji, title, text, phase) {
   return `<div class="card"><div class="empty"><div class="icon">${emoji}</div>

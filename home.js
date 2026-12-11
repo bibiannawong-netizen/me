@@ -1,6 +1,6 @@
 // ME — Home (dashboard). Phase 0 shows the greeting and where each module will appear.
-import { me, getState } from '../store.js';
-import { esc, greetingWord, longDate, icon, relativeTime } from '../ui.js';
+import { me, getState } from './store.js';
+import { esc, greetingWord, longDate, icon, relativeTime } from './ui.js';
 
 export const home = {
   title: 'Home', tab: 'home', live: true,

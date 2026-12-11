@@ -3,10 +3,10 @@ import { getToken, clearLocal } from './session.js';
 import { api } from './api.js';
 import * as store from './store.js';
 import { esc, icon, toast, openSheet } from './ui.js';
-import { renderSignIn } from './views/signin.js';
-import { home } from './views/home.js';
-import { todo, calendar, food } from './views/placeholders.js';
-import { more, profile, devices, trash, about } from './views/more.js';
+import { renderSignIn } from './signin.js';
+import { home } from './home.js';
+import { todo, calendar, food } from './placeholders.js';
+import { more, profile, devices, trash, about } from './more.js';
 
 const root = document.getElementById('app');
 

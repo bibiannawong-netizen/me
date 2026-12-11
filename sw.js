@@ -1,12 +1,12 @@
 // ME — service worker: keeps the app's own files on the device so it opens
 // instantly and works offline for viewing. Your data is never stored here.
 // Bump VERSION whenever any app file changes, so devices pick up the update.
-const VERSION = 'me-0.1.0';
+const VERSION = 'me-0.1.1';
 const SHELL = [
-  './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/main.js', './js/config.js', './js/session.js', './js/api.js', './js/store.js', './js/ui.js',
-  './js/views/signin.js', './js/views/home.js', './js/views/placeholders.js', './js/views/more.js',
-  './icons/icon-192.png', './icons/apple-touch-icon.png'
+  './', './index.html', './manifest.webmanifest', './app.css',
+  './main.js', './config.js', './session.js', './api.js', './store.js', './ui.js',
+  './signin.js', './home.js', './placeholders.js', './more.js',
+  './icon-192.png', './apple-touch-icon.png'
 ];
 const FONTS = 'me-fonts';
 

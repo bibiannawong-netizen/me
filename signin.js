@@ -1,7 +1,7 @@
 // ME — sign-in screen: email, then the 6-digit code from your inbox.
-import { api, isConfigured } from '../api.js';
-import { setToken, deviceLabel } from '../session.js';
-import { esc } from '../ui.js';
+import { api, isConfigured } from './api.js';
+import { setToken, deviceLabel } from './session.js';
+import { esc } from './ui.js';
 
 export function renderSignIn(root, onSignedIn) {
   if (!isConfigured()) {
@@ -9,7 +9,7 @@ export function renderSignIn(root, onSignedIn) {
       <div class="logo">ME <span>✦</span></div>
       <p class="tagline">Almost there.</p>
       <div class="card"><h3>Connect the back end</h3>
-        <p>Open <strong>js/config.js</strong> in your GitHub repository and paste your Apps Script Web app URL
+        <p>Open <strong>config.js</strong> in your GitHub repository and paste your Apps Script Web app URL
         (it ends in <code>/exec</code>). The setup guide, step 6, shows where to find it.</p></div>
     </div></div>`;
     return;
