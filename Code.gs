@@ -1,0 +1,82 @@
+/**
+ * ME — Code.gs
+ * The web app entry points. The app (on GitHub Pages) sends every request as
+ *   POST  body = {"action": "...", "token": "...", "payload": {...}}
+ * with Content-Type text/plain (this avoids a browser pre-flight request).
+ * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
+ */
+
+var APP_VERSION = '0.1.0';
+
+/** action name -> { fn, auth } . auth:false actions work without a session. */
+var ROUTES = {
+  'ping':              { fn: function () { return { pong: true, version: APP_VERSION, time: nowIso_() }; }, auth: false },
+  'auth.requestCode':  { fn: authRequestCode_, auth: false },
+  'auth.verifyCode':   { fn: authVerifyCode_, auth: false },
+  'auth.sessions':     { fn: authSessions_ },
+  'auth.signOut':      { fn: authSignOut_ },
+  'auth.revoke':       { fn: authRevoke_ },
+  'auth.revokeAll':    { fn: authRevokeAll_ },
+  'sync.bootstrap':    { fn: syncBootstrap_ },
+  'sync.changes':      { fn: syncChanges_ },
+  'data.create':       { fn: dataCreate_ },
+  'data.update':       { fn: dataUpdate_ },
+  'data.delete':       { fn: dataDelete_ },
+  'data.restore':      { fn: dataRestore_ },
+  'data.trash':        { fn: dataTrash_ },
+  'settings.set':      { fn: settingsSet_ },
+  'system.status':     { fn: systemStatus_ }
+};
+
+function doGet() {
+  return json_({ ok: true, data: { service: 'ME', version: APP_VERSION } });
+}
+
+function doPost(e) {
+  return json_(handle_(e && e.postData ? e.postData.contents : ''));
+}
+
+/** Pure request handler (also used by tests). Never throws. */
+function handle_(body) {
+  var req;
+  try {
+    req = JSON.parse(body || '{}');
+  } catch (err) {
+    return { ok: false, error: { code: 'BAD_REQUEST', message: 'Request was not valid JSON.' } };
+  }
+  try {
+    var route = ROUTES[req.action];
+    if (!route) throw apiError_('BAD_REQUEST', 'Unknown action.');
+    ensureMigrated_();
+    var ctx = null;
+    if (route.auth !== false) ctx = requireSession_(req.token);
+    var data = route.fn(req.payload || {}, ctx);
+    return { ok: true, data: data };
+  } catch (err) {
+    if (err && err.apiCode) {
+      var out = { code: err.apiCode, message: err.message };
+      if (err.extra) out.details = err.extra;
+      return { ok: false, error: out };
+    }
+    console.error(err && err.stack ? err.stack : err);
+    return { ok: false, error: { code: 'SERVER', message: 'Something went wrong on the server. Please try again.' } };
+  }
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Health info for Settings > About. */
+function systemStatus_(p, ctx) {
+  var pr = props_();
+  return {
+    version: APP_VERSION,
+    schemaVersion: SCHEMA_VERSION,
+    lastBackupAt: pr.getProperty('LAST_BACKUP_AT'),
+    lastNightlyAt: pr.getProperty('LAST_NIGHTLY_AT'),
+    lastNightlyError: pr.getProperty('LAST_NIGHTLY_ERROR'),
+    emailQuotaLeft: MailApp.getRemainingDailyQuota(),
+    serverTime: nowIso_()
+  };
+}
