@@ -209,3 +209,64 @@ export async function restore(table, id) {
   applyRows(table, [r]); saveCache(); emit();
   return r;
 }
+
+// ---------------------------------------------------------------------------
+// Lists (supermarkets, categories, meal slots, storage places)
+// ---------------------------------------------------------------------------
+
+/** Which fields point at each list — mirrors the server's LIST_REFERENCES. */
+export const LIST_REFERENCES = {
+  Supermarkets: [['GroceryItems', 'supermarket_id'], ['RecipeIngredients', 'preferred_supermarket_id']],
+  Categories: [['Tasks', 'category_id'], ['Events', 'category_id'], ['Notes', 'category_id'],
+    ['GroceryItems', 'category_id'], ['PantryItems', 'category_id']],
+  MealSlots: [['MealPlan', 'slot_id']],
+  StorageLocations: [['PantryItems', 'location_id']]
+};
+
+/** How many records point at a list item, from the copy on this device. */
+export function countReferences(table, id) {
+  let n = 0;
+  (LIST_REFERENCES[table] || []).forEach(([t, f]) => { rows(t).forEach(r => { if (r[f] === id) n++; }); });
+  return n;
+}
+
+/** Adds several records in one request (e.g. chosen starters). */
+export async function createMany(table, records) {
+  const items = records.map(record => ({ id: uuid(), record }));
+  const m = state.tables[table] || (state.tables[table] = new Map());
+  items.forEach(it => m.set(it.id, { ...it.record, id: it.id, version: 0, _pending: true }));
+  emit();
+  try {
+    const saved = await api('data.createMany', { table, records: items });
+    applyRows(table, saved); saveCache(); emit();
+    return saved;
+  } catch (e) { items.forEach(it => m.delete(it.id)); emit(); throw e; }
+}
+
+/** Saves a new order: ids in the order they should appear. */
+export async function reorder(table, ids) {
+  const m = state.tables[table];
+  const before = ids.map(id => [id, m.get(id)?.sort_order]);
+  ids.forEach((id, i) => { const r = m.get(id); if (r) m.set(id, { ...r, sort_order: i }); });
+  emit();
+  try { await api('data.reorder', { table, ids }); sync(); }
+  catch (e) { before.forEach(([id, so]) => { const r = m.get(id); if (r) m.set(id, { ...r, sort_order: so }); }); emit(); throw e; }
+}
+
+/**
+ * Deletes a list item. Everything that pointed at it moves to `moveTo`
+ * (another item of the same list) or to nothing. Returns an undo function.
+ */
+export async function removeFromList(table, id, moveTo = null) {
+  const res = await api('lists.remove', { table, id, moveTo });
+  state.tables[table]?.delete(id);
+  res.moved.forEach(mv => {
+    const r = state.tables[mv.table]?.get(mv.id);
+    if (r) state.tables[mv.table].set(mv.id, { ...r, [mv.field]: moveTo });
+  });
+  saveCache(); emit(); sync();
+  return async () => {
+    await api('lists.restore', { table, id, moved: res.moved });
+    await sync();
+  };
+}

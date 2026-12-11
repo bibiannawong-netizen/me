@@ -1,8 +1,10 @@
 // ME — More: profile, devices, trash, about & status, sign out.
 import { api } from './api.js';
-import { me, update, restore, sync, getState } from './store.js';
+import { me, update, restore, sync, getState, rows } from './store.js';
 import { APP_VERSION } from './config.js';
 import { esc, icon, toast, toastError, confirmDialog, busy, relativeTime } from './ui.js';
+
+const countLabel = (t, one, many = one + 's') => { const n = rows(t).length; return n ? `${n} ${n === 1 ? one : many}` : 'Not set up yet'; };
 
 const soonRow = (ic, title, sub) =>
   `<div class="row" style="cursor:default;opacity:.75"><span class="icon">${icon(ic)}</span><span class="body"><span class="title">${esc(title)}</span>
@@ -18,7 +20,7 @@ export const more = {
     const m = me();
     main.innerHTML = `
       <div class="section-title">Notes</div>
-      <div class="list">${soonRow('note', 'Household notes', 'Notes, lists and memories with pictures')}</div>
+      <div class="list">${row('#/notes', 'note', 'Household notes', `${rows('Notes').length} note${rows('Notes').length === 1 ? '' : 's'}`)}</div>
       <div class="section-title">Settings</div>
       <div class="list">
         ${row('#/more/profile', 'user', 'Your profile', `${m?.display_name || ''} · ${m?.email || ''}`)}
@@ -28,8 +30,10 @@ export const more = {
       </div>
       <div class="section-title">Your lists</div>
       <div class="list">
-        ${soonRow('cart', 'Supermarkets', 'Add, rename, reorder, delete safely')}
-        ${soonRow('book', 'Categories, meal slots & storage places', 'Everything you can customise')}
+        ${row('#/more/lists/supermarkets', 'cart', 'Supermarkets', countLabel('Supermarkets', 'supermarket'))}
+        ${row('#/more/lists/categories', 'book', 'Categories', countLabel('Categories', 'category', 'categories'))}
+        ${row('#/more/lists/meal-slots', 'food', 'Meal slots', countLabel('MealSlots', 'slot'))}
+        ${row('#/more/lists/storage', 'fridge', 'Storage places', countLabel('StorageLocations', 'place'))}
       </div>
       <div class="section-title"></div>
       <div class="list"><button class="row danger" data-signout><span class="icon">${icon('logout')}</span>

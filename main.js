@@ -7,6 +7,8 @@ import { renderSignIn } from './signin.js';
 import { home } from './home.js';
 import { todo, calendar, food } from './placeholders.js';
 import { more, profile, devices, trash, about } from './more.js';
+import { notes, openNoteEditor } from './notes.js';
+import { lists } from './lists.js';
 
 const root = document.getElementById('app');
 
@@ -27,7 +29,9 @@ const ROUTES = [
   [/^#\/more\/profile$/, profile],
   [/^#\/more\/devices$/, devices],
   [/^#\/more\/trash$/, trash],
-  [/^#\/more\/about$/, about]
+  [/^#\/more\/about$/, about],
+  [/^#\/notes$/, notes],
+  [/^#\/more\/lists\/([\w-]+)(?:\/(\w+))?$/, lists, (m) => ({ key: m[1], scope: m[2] })]
 ];
 
 let current = null;   // { view, params }
@@ -75,14 +79,16 @@ function updateSyncBadge(s) {
 
 function openQuickAdd() {
   const items = [
-    ['todo', 'Task', 'Phase 2'], ['calendar', 'Event', 'Phase 2'], ['cart', 'Grocery item', 'Phase 4'],
-    ['fridge', 'Fridge item', 'Phase 4'], ['food', 'Meal', 'Phase 4'], ['note', 'Note', 'Phase 1']
+    ['note', 'Note', ''], ['todo', 'Task', 'Phase 2'], ['calendar', 'Event', 'Phase 2'], ['cart', 'Grocery item', 'Phase 4'],
+    ['fridge', 'Fridge item', 'Phase 4'], ['food', 'Meal', 'Phase 4']
   ];
-  openSheet(`<h2>Quick add</h2><div class="list">${items.map(i => `
-    <div class="row" style="cursor:default;opacity:.75"><span class="icon">${icon(i[0])}</span>
-      <span class="body"><span class="title">${esc(i[1])}</span></span><span class="badge">${esc(i[2])}</span></div>`).join('')}</div>
-    <p class="muted" style="margin-top:12px">Quick add switches on as each section is built.</p>
+  const { sheet, close } = openSheet(`<h2>Quick add</h2><div class="list">${items.map(i => i[2]
+    ? `<div class="row" style="cursor:default;opacity:.6"><span class="icon">${icon(i[0])}</span>
+      <span class="body"><span class="title">${esc(i[1])}</span></span><span class="badge">${esc(i[2])}</span></div>`
+    : `<button class="row" data-add="${i[0]}"><span class="icon">${icon(i[0])}</span>
+      <span class="body"><span class="title">${esc(i[1])}</span></span>${icon('chevron', 'chev')}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:12px" data-close>Close</button>`, { label: 'Quick add' });
+  sheet.querySelector('[data-add="note"]').addEventListener('click', () => { close(); openNoteEditor(null); });
 }
 
 // ---------------------------------------------------------------------------

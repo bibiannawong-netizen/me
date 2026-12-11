@@ -6,10 +6,13 @@
  * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
  */
 
-var APP_VERSION = '0.1.0';
+var APP_VERSION = '0.2.0';
 
-/** action name -> { fn, auth } . auth:false actions work without a session. */
-var ROUTES = {
+/**
+ * action name -> { fn, auth } . auth:false actions work without a session.
+ * Built when a request arrives, so it can name functions from every file.
+ */
+function routes_() { return {
   'ping':              { fn: function () { return { pong: true, version: APP_VERSION, time: nowIso_() }; }, auth: false },
   'auth.requestCode':  { fn: authRequestCode_, auth: false },
   'auth.verifyCode':   { fn: authVerifyCode_, auth: false },
@@ -25,8 +28,12 @@ var ROUTES = {
   'data.restore':      { fn: dataRestore_ },
   'data.trash':        { fn: dataTrash_ },
   'settings.set':      { fn: settingsSet_ },
+  'data.createMany':   { fn: dataCreateMany_ },
+  'data.reorder':      { fn: dataReorder_ },
+  'lists.remove':      { fn: listsRemove_ },
+  'lists.restore':     { fn: listsRestore_ },
   'system.status':     { fn: systemStatus_ }
-};
+}; }
 
 function doGet() {
   return json_({ ok: true, data: { service: 'ME', version: APP_VERSION } });
@@ -45,7 +52,7 @@ function handle_(body) {
     return { ok: false, error: { code: 'BAD_REQUEST', message: 'Request was not valid JSON.' } };
   }
   try {
-    var route = ROUTES[req.action];
+    var route = routes_()[req.action];
     if (!route) throw apiError_('BAD_REQUEST', 'Unknown action.');
     ensureMigrated_();
     var ctx = null;

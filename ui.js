@@ -35,6 +35,10 @@ const P = {
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'
 };
 export function icon(name, cls = '') {
@@ -55,7 +59,9 @@ export function toast(message, { action, onAction, error = false, ms = 4500 } = 
   t.innerHTML = `<span>${esc(message)}</span>${action ? `<button type="button">${esc(action)}</button>` : ''}`;
   const close = () => t.remove();
   if (action) t.querySelector('button').addEventListener('click', () => { close(); onAction?.(); });
-  toastHost().append(t);
+  const host = toastHost();
+  host.append(t);
+  while (host.children.length > 2) host.firstElementChild.remove(); // keep it calm: at most two at once
   setTimeout(close, action ? Math.max(ms, 6000) : ms);
   return close;
 }
