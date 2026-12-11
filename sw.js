@@ -1,7 +1,7 @@
 // ME — service worker: keeps the app's own files on the device so it opens
 // instantly and works offline for viewing. Your data is never stored here.
 // Bump VERSION whenever any app file changes, so devices pick up the update.
-const VERSION = 'me-0.5.0';
+const VERSION = 'me-0.5.1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './app.css',
   './main.js', './config.js', './session.js', './api.js', './store.js', './ui.js',
@@ -12,7 +12,8 @@ const SHELL = [
 const FONTS = 'me-fonts';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's own short-term cache, so an update never stores old files.
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -38,7 +39,7 @@ self.addEventListener('fetch', (e) => {
   // App files: serve from the device instantly, refresh in the background.
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
+    const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     const r = await net;
     return r || (req.mode === 'navigate' ? c.match('./index.html') : Response.error());
