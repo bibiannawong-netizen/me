@@ -354,7 +354,8 @@ a.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: n
 .day { min-height: 64px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 4px; display: flex; flex-direction: column;
   align-items: stretch; gap: 2px; cursor: pointer; text-align: left; overflow: hidden; color: inherit; font: inherit; }
 .day.other { background: transparent; border-color: transparent; }
-.day.other .num { opacity: 0.35; }
+.day.other .num { color: var(--ink3); opacity: 1; font-weight: 400; }
+
 .day .num { font-size: 12px; font-weight: 600; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; }
 .day.is-today { border-color: var(--sage); }
 .day.is-today .num { background: var(--sage); color: #fff; }
@@ -464,7 +465,7 @@ a.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: n
 .week { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .wday { padding: 12px 14px; }
 .wday.is-today { border-color: var(--sage-m); box-shadow: 0 0 0 2px var(--sage-l), var(--shadow); }
-.wday.is-past { opacity: 0.75; }
+.wday.is-past { background: #FAF7F1; box-shadow: none; }
 .wday-h { font-size: 15px; font-weight: 600; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
 .wslot { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-top: 1px dashed var(--line); }
 .wday-h + .wslot, .card-head + .wslot { border-top: 0; }
@@ -491,3 +492,13 @@ a.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: n
 .useup { flex-wrap: wrap; gap: 8px; }
 .useup .body { flex: 1 1 100%; }
 .useup select.input { flex: 1; width: auto; }
+
+/* ---------- Backups (phase 6) ---------- */
+.btable { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; border-radius: 12px; overflow: hidden; }
+.btable th, .btable td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.btable th:first-child, .btable td:first-child { text-align: left; }
+.btable th { font-weight: 600; color: var(--ink3); font-size: 12.5px; }
+.btable tr.diff td { color: var(--ink); font-weight: 600; background: var(--gold-l); }
+a.chip[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+a.chip[aria-current="page"] .count { background: rgba(253, 250, 245, 0.18); color: var(--cream); }
+h1.logo { font-weight: inherit; }

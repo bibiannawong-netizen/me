@@ -45,7 +45,7 @@ export const home = {
       </div>
 
       <section class="card today-card">
-        <div class="card-head"><h3>${icon('todo')} Today</h3><a class="link" href="#/todo/${overdue.length ? 'overdue' : 'today'}">All tasks</a></div>
+        <div class="card-head"><h3 aria-level="2">${icon('todo')} Today</h3><a class="link" href="#/todo/${overdue.length ? 'overdue' : 'today'}">All tasks</a></div>
         ${todayEvents.length ? todayEvents.map(eventLine).join('') : ''}
         ${todayList.length ? `<div class="tasks flat">${todayList.slice(0, 8).map(t => taskRow(t, { showDate: t.due_date !== d })).join('')}</div>
           ${todayList.length > 8 ? `<a class="link" href="#/todo/today">+${todayList.length - 8} more</a>` : ''}`
@@ -61,11 +61,11 @@ export const home = {
 
       <div class="grid two" style="margin-top:12px">
         <section class="card">
-          <div class="card-head"><h3>${icon('calendar')} Next 7 days</h3><a class="link" href="#/calendar/agenda">Calendar</a></div>
+          <div class="card-head"><h3 aria-level="2">${icon('calendar')} Next 7 days</h3><a class="link" href="#/calendar/agenda">Calendar</a></div>
           ${soon.length ? groupByDay(soon) : '<p class="muted">Nothing in the calendar this week.</p>'}
         </section>
         <section class="card">
-          <div class="card-head"><h3>${icon('bulb')} Idea dump</h3><a class="link" href="#/ideas">All ideas</a></div>
+          <div class="card-head"><h3 aria-level="2">${icon('bulb')} Idea dump</h3><a class="link" href="#/ideas">All ideas</a></div>
           <form class="quickadd sm" id="h-idea" autocomplete="off">
             <input class="input" id="h-idea-title" placeholder="Dump an idea…" aria-label="New idea" maxlength="200">
             <button class="btn" type="submit" aria-label="Save idea">${icon('plus')}</button></form>
@@ -119,7 +119,7 @@ function foodSection(d) {
     .filter(([, n]) => n);
   return `<div class="grid two" style="margin-top:12px">
     <section class="card">
-      <div class="card-head"><h3>${icon('food')} Today's meals</h3><a class="link" href="#/food/plan">Meal plan</a></div>
+      <div class="card-head"><h3 aria-level="2">${icon('food')} Today's meals</h3><a class="link" href="#/food/plan">Meal plan</a></div>
       ${slots.length ? slots.map(s => {
         const here = meals.filter(m => m.slot_id === s.id);
         return `<div class="wslot"><span class="wslot-name">${esc(s.name)}</span><span class="wslot-meals">${here.map(m =>
@@ -128,7 +128,7 @@ function foodSection(d) {
       }).join('') : '<p class="muted"><a href="#/more/lists/meal-slots">Set up meal slots</a> to plan meals.</p>'}
     </section>
     <section class="card">
-      <div class="card-head"><h3>${icon('cart')} Shopping</h3><a class="link" href="#/food/grocery">Grocery list</a></div>
+      <div class="card-head"><h3 aria-level="2">${icon('cart')} Shopping</h3><a class="link" href="#/food/grocery">Grocery list</a></div>
       ${perShop.length ? `<div class="shop-chips">${perShop.map(([l, n]) => `<a class="chip" href="#/food/grocery">${esc(l)} <span class="count">${n}</span></a>`).join('')}</div>`
         : '<p class="muted">Nothing on the list.</p>'}
     </section>

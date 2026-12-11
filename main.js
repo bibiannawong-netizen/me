@@ -17,6 +17,7 @@ import { calendar, openEventEditor } from './calendar.js';
 import { today } from './dates.js';
 import { more, profile, devices, trash, about } from './more.js';
 import { notifications } from './notify.js';
+import { backups } from './backups.js';
 import { notes, openNoteEditor } from './notes.js';
 import { lists } from './lists.js';
 
@@ -44,6 +45,7 @@ const ROUTES = [
   [/^#\/more\/trash$/, trash],
   [/^#\/more\/about$/, about],
   [/^#\/more\/notifications$/, notifications],
+  [/^#\/more\/backups$/, backups],
   [/^#\/notes$/, notes],
   [/^#\/more\/lists\/([\w-]+)(?:\/(\w+))?$/, lists, (m) => ({ key: m[1], scope: m[2] })]
 ];
@@ -86,7 +88,8 @@ function updateSyncBadge(s) {
   const el = root.querySelector('[data-sync]');
   if (!el) return;
   el.dataset.state = s.status;
-  const label = { idle: '', syncing: 'Syncing', offline: 'Offline', error: 'Sync problem' }[s.status] || '';
+  let label = { idle: '', syncing: 'Syncing', offline: 'Offline', error: 'Sync problem' }[s.status] || '';
+  if (s.queued) label = `${s.status === 'syncing' ? 'Sending' : 'Offline'} · ${s.queued} waiting`;
   el.querySelector('.label').textContent = label;
   el.title = s.status === 'error' ? (s.lastError?.message || 'Sync problem') : label || 'Up to date';
 }

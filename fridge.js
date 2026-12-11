@@ -67,14 +67,14 @@ export const fridge = {
         <select class="input sm g-shop" id="p-qa-place" aria-label="Where it's kept">
           <option value="">Somewhere</option>${pl.map(l => `<option value="${esc(l.id)}" ${l.id === last ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
         <button class="btn primary" type="submit" aria-label="Add">${icon('plus')}</button></form>
-      ${all.length ? `<div class="chips" role="tablist" aria-label="Filter">
+      ${all.length ? `<div class="chips" role="group" aria-label="Filter">
         <button class="chip" data-f="" aria-pressed="${!filter}">All <span class="count">${all.length}</span></button>
         ${soon.length ? `<button class="chip chip-alert" data-f="soon" aria-pressed="${filter === 'soon'}">Use soon <span class="count">${soon.length}</span></button>` : ''}
         ${pl.map(l => { const n = all.filter(p => p.location_id === l.id).length;
           return n ? `<button class="chip" data-f="${esc(l.id)}" aria-pressed="${filter === l.id}">${esc(l.name)} <span class="count">${n}</span></button>` : ''; }).join('')}
       </div>` : ''}
       ${filter ? '' : cookSomethingCard(3)}
-      ${groups.map(g => `<section class="gshop"><h3 class="gshop-head">${esc(g.label)} <span class="muted">${g.items.length}</span></h3>
+      ${groups.map(g => `<section class="gshop"><h3 class="gshop-head" aria-level="2">${esc(g.label)} <span class="muted">${g.items.length}</span></h3>
         <div class="list">${g.items.slice().sort(sortP).map(pantryRow).join('')}</div></section>`).join('')}
       ${!all.length ? `<div class="card"><div class="empty"><div class="icon">🧊</div><div class="title">Nothing tracked yet</div>
         <p>Add what's in your fridge, freezer and cupboards, with expiry dates, and ME will tell you what to use soon.</p>

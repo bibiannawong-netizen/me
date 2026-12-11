@@ -10,8 +10,13 @@ import { api, ApiError } from './api.js';
 const CACHE_KEY = 'me.cache.v1';
 const POLL_MS = 30000;
 
+const OUTBOX_KEY = 'me.outbox';
+let outbox = (() => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; } })();
+const saveOutbox = () => { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch { /* fine */ } };
+
 const state = {
   me: null,
+  queued: outbox.length,  // changes made offline, waiting to be sent
   tables: {},          // table name -> Map(id -> record)
   serverTime: null,    // server clock at the last successful sync
   lastSyncAt: null,    // device clock at the last successful sync
@@ -51,6 +56,7 @@ export function loadCache() {
     state.me = c.me; state.serverTime = c.serverTime; state.lastSyncAt = c.lastSyncAt; state.sessionId = c.sessionId;
     state.tables = {};
     Object.entries(c.tables || {}).forEach(([t, list]) => { state.tables[t] = new Map(list.map(r => [r.id, r])); });
+    reapplyOutbox();
     return !!state.me;
   } catch { return false; }
 }
@@ -69,7 +75,8 @@ function saveCache() {
 }
 
 export function resetState() {
-  Object.assign(state, { me: null, tables: {}, serverTime: null, lastSyncAt: null, status: 'idle', lastError: null, sessionId: null });
+  Object.assign(state, { me: null, tables: {}, serverTime: null, lastSyncAt: null, status: 'idle', lastError: null, sessionId: null, queued: 0 });
+  outbox = []; saveOutbox();
   emit();
 }
 
@@ -84,6 +91,16 @@ function applyRows(table, list) {
     if (r.deleted_at) { m.delete(r.id); return; }
     if (cur && !cur._pending && Number(cur.version) > Number(r.version)) return; // we already have newer
     m.set(r.id, r);
+  });
+  reapplyOutbox(table);
+}
+
+/** Changes still waiting to be sent stay visible on top of what the server says. */
+function reapplyOutbox(table) {
+  outbox.forEach(o => {
+    if (table && o.table !== table) return;
+    const m = state.tables[o.table]; const cur = m?.get(o.id);
+    if (cur) m.set(o.id, { ...cur, ...o.changes, _queued: true });
   });
 }
 
@@ -117,7 +134,9 @@ export function sync() {
     if (!state.serverTime) return bootstrap();
     setStatus('syncing');
     try {
+      await flushOutbox();
       const d = await api('sync.changes', { since: state.serverTime });
+      if (d.reset) { await bootstrap(); return; }   // data was restored from a backup: reload everything
       if (d.changed) Object.entries(d.tables).forEach(([t, list]) => applyRows(t, list));
       state.serverTime = d.serverTime; state.lastSyncAt = Date.now();
       refreshMe(); saveCache(); setStatus('idle');
@@ -344,3 +363,60 @@ export async function removeMany(table, ids) {
   catch (e) { before.forEach(r => m.set(r.id, r)); emit(); throw e; }
   return async () => { const back = await api('data.restoreMany', { table, ids }); applyRows(table, back); saveCache(); emit(); };
 }
+
+// ---------------------------------------------------------------------------
+// Offline changes (grocery ticks): kept on the device, sent when back online
+// ---------------------------------------------------------------------------
+
+/**
+ * Saves a small change. If there is no connection, the change is kept on this
+ * device and sent automatically when you're back online.
+ */
+export async function updateOrQueue(table, id, changes) {
+  const m = state.tables[table];
+  const cur = m?.get(id);
+  if (!cur) throw new ApiError('NOT_FOUND', 'That item no longer exists.');
+  m.set(id, { ...cur, ...changes }); emit();
+  if (outbox.length) return queue(table, id, changes);   // keep the order of offline changes
+  try {
+    const saved = await api('data.update', { table, id, version: cur.version, changes, force: true });
+    m.set(id, saved); saveCache(); emit();
+    return saved;
+  } catch (e) {
+    if (e.code === 'OFFLINE') return queue(table, id, changes);
+    m.set(id, cur); emit(); throw e;
+  }
+}
+
+function queue(table, id, changes) {
+  const same = outbox.find(o => o.table === table && o.id === id);
+  if (same) Object.assign(same.changes, changes); else outbox.push({ table, id, changes: { ...changes }, at: Date.now() });
+  saveOutbox(); state.queued = outbox.length;
+  const m = state.tables[table]; const cur = m?.get(id);
+  if (cur) m.set(id, { ...cur, _queued: true });
+  saveCache(); setStatus('offline');
+  return null;
+}
+
+let flushing = null;
+/** Sends waiting offline changes, oldest first. Stops quietly if still offline. */
+export function flushOutbox() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    while (outbox.length) {
+      const o = outbox[0];
+      try {
+        const saved = await api('data.update', { table: o.table, id: o.id, changes: o.changes, force: true });
+        outbox.shift(); saveOutbox();
+        const m = state.tables[o.table]; if (m) m.set(o.id, saved);
+      } catch (e) {
+        if (e.code === 'OFFLINE') break;
+        outbox.shift(); saveOutbox();   // deleted elsewhere or invalid: drop it
+      }
+    }
+    state.queued = outbox.length; saveCache(); emit();
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
+
+if (typeof window !== 'undefined') window.addEventListener('online', () => { if (outbox.length) flushOutbox().then(() => sync()); });

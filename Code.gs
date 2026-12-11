@@ -6,7 +6,7 @@
  * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
  */
 
-var APP_VERSION = '0.6.0';
+var APP_VERSION = '0.7.0';
 
 /**
  * action name -> { fn, auth } . auth:false actions work without a session.
@@ -43,7 +43,11 @@ function routes_() { return {
   'recipes.import':    { fn: recipesImport_ },
   'recipes.save':      { fn: recipesSave_ },
   'data.deleteMany':   { fn: dataDeleteMany_ },
-  'data.restoreMany':  { fn: dataRestoreMany_ }
+  'data.restoreMany':  { fn: dataRestoreMany_ },
+  'backup.list':       { fn: backupList_ },
+  'backup.now':        { fn: backupNow_ },
+  'backup.preview':    { fn: backupPreview_ },
+  'backup.restore':    { fn: backupRestore_ }
 }; }
 
 function doGet() {

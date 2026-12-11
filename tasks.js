@@ -111,8 +111,8 @@ export const todo = {
 
     main.innerHTML = `
       ${todoTabs('tasks')}
-      <div class="chips" role="tablist" aria-label="Task views">${VIEWS.map(([k, l]) =>
-        `<a class="chip ${k === 'overdue' && counts[k] ? 'chip-alert' : ''}" href="#/todo/${k}" role="tab" aria-selected="${k === view}" aria-pressed="${k === view}">${esc(l)}${counts[k] ? ` <span class="count">${counts[k]}</span>` : ''}</a>`).join('')}</div>
+      <nav class="chips" aria-label="Task views">${VIEWS.map(([k, l]) =>
+        `<a class="chip ${k === 'overdue' && counts[k] ? 'chip-alert' : ''}" href="#/todo/${k}" ${k === view ? 'aria-current="page"' : ''}>${esc(l)}${counts[k] ? ` <span class="count">${counts[k]}</span>` : ''}</a>`).join('')}</nav>
       ${view !== 'done' ? `<form class="quickadd" id="qa" autocomplete="off">
         <input class="input" id="qa-title" placeholder="Add a task${view === 'today' ? ' for today' : view === 'tomorrow' ? ' for tomorrow' : ''}…" aria-label="New task title" maxlength="200">
         <button class="btn primary" type="submit" aria-label="Add task">${icon('plus')}</button></form>` : ''}

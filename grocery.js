@@ -1,6 +1,6 @@
 // ME — Grocery list: grouped by your supermarkets in your order, big tick
 // boxes, a shopping mode that hides what's bought, and one-tap clearing.
-import { rows, byId, me, create, update, remove, removeMany } from './store.js';
+import { rows, byId, me, create, update, remove, removeMany, updateOrQueue } from './store.js';
 import { esc, icon, toast, toastError, openSheet, busy } from './ui.js';
 import { parseIngredientLine, formatQty } from './ingredients.js';
 import { foodTabs, shops, shopLabel, shopOptions, categoryOptions, unitDatalist, suggestShop, pref } from './foodutil.js';
@@ -31,8 +31,10 @@ export function bindGroceryRows(root) {
   root.querySelectorAll('[data-gtick]').forEach(b => b.addEventListener('click', async () => {
     const g = byId('GroceryItems', b.dataset.gtick); if (!g) return;
     const on = !g.purchased;
-    try { await update('GroceryItems', g.id, { purchased: on, purchased_at: on ? new Date().toISOString() : null, purchased_by: on ? me()?.id : null }, { force: true }); }
-    catch (e) { toastError(e); }
+    try {
+      const saved = await updateOrQueue('GroceryItems', g.id, { purchased: on, purchased_at: on ? new Date().toISOString() : null, purchased_by: on ? me()?.id : null });
+      if (saved === null && !sessionStorage.getItem('me.offlineTip')) { sessionStorage.setItem('me.offlineTip', '1'); toast('No signal. Ticks are kept on this phone and sent when you\'re back online.', { ms: 6000 }); }
+    } catch (e) { toastError(e); }
   }));
   root.querySelectorAll('[data-gopen]').forEach(b => b.addEventListener('click', () => openGroceryEditor(b.dataset.gopen)));
 }
@@ -67,7 +69,7 @@ export const grocery = {
       <div class="g-bar">
         <label class="check sm"><input type="checkbox" id="g-mode" ${shopping ? 'checked' : ''}><span>Shopping mode</span></label>
         <span class="muted">${left.length} to buy</span></div>
-      ${all.length ? `<div class="chips" role="tablist" aria-label="Filter by shop">
+      ${all.length ? `<div class="chips" role="group" aria-label="Filter by shop">
         <button class="chip" data-shop="" aria-pressed="${!shopFilter}">All <span class="count">${left.length}</span></button>
         ${[...shopList, { id: 'none', name: 'Any shop' }].map(s => {
           const n = left.filter(g => s.id === 'none' ? (!g.supermarket_id || !byId('Supermarkets', g.supermarket_id)) : g.supermarket_id === s.id).length;
@@ -77,7 +79,7 @@ export const grocery = {
         const items = sortItems(gr.items.slice()).filter(g => !shopping || !g.purchased);
         const n = gr.items.filter(g => !g.purchased).length;
         if (!items.length) return '';
-        return `<section class="gshop"><h3 class="gshop-head">${esc(gr.label)} <span class="muted">${n ? `${n} left` : 'all bought'}</span></h3>
+        return `<section class="gshop"><h3 class="gshop-head" aria-level="2">${esc(gr.label)} <span class="muted">${n ? `${n} left` : 'all bought'}</span></h3>
           <div class="list">${items.map(groceryRow).join('')}</div></section>`;
       }).join('')}
       ${!all.length ? `<div class="card"><div class="empty"><div class="icon">🛒</div><div class="title">Your list is empty</div>

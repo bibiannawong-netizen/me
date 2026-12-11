@@ -27,6 +27,7 @@ export const more = {
         ${row('#/more/profile', 'user', 'Your profile', `${m?.display_name || ''} · ${m?.email || ''}`)}
         ${row('#/more/devices', 'devices', 'Signed-in devices')}
         ${row('#/more/trash', 'trash', 'Recently deleted', 'Restore anything deleted in the last 30 days')}
+        ${row('#/more/backups', 'shield', 'Backups & export', 'Nightly copies in your Drive, restore, download')}
         ${row('#/more/about', 'info', 'About & status', `Version ${APP_VERSION}`)}
       </div>
       <div class="section-title">Your lists</div>

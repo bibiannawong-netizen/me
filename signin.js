@@ -5,13 +5,13 @@ import { esc } from './ui.js';
 
 export function renderSignIn(root, onSignedIn) {
   if (!isConfigured()) {
-    root.innerHTML = `<div class="signin"><div class="panel">
-      <div class="logo">ME <span>✦</span></div>
+    root.innerHTML = `<main class="signin"><div class="panel">
+      <h1 class="logo">ME <span aria-hidden="true">✦</span></h1>
       <p class="tagline">Almost there.</p>
       <div class="card"><h3>Connect the back end</h3>
         <p>Open <strong>config.js</strong> in your GitHub repository and paste your Apps Script Web app URL
         (it ends in <code>/exec</code>). The setup guide, step 6, shows where to find it.</p></div>
-    </div></div>`;
+    </div></main>`;
     return;
   }
 
@@ -19,10 +19,10 @@ export function renderSignIn(root, onSignedIn) {
   let resendAt = 0;
   let resendTimer = null;
 
-  const shell = (inner) => `<div class="signin"><div class="panel">
-      <div class="logo">ME <span>✦</span></div>
+  const shell = (inner) => `<main class="signin"><div class="panel">
+      <h1 class="logo">ME <span aria-hidden="true">✦</span></h1>
       <p class="tagline">Your home, all in one place.</p>
-      <div class="card">${inner}</div></div></div>`;
+      <div class="card">${inner}</div></div></main>`;
 
   function stepEmail(error = '') {
     clearInterval(resendTimer);

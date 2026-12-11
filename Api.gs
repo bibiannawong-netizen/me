@@ -116,6 +116,9 @@ function syncChanges_(p, ctx) {
   var serverTime = nowIso_();
   var since = Date.parse(p.since || '');
   if (isNaN(since)) throw apiError_('INVALID', 'since must be a timestamp');
+  // After a restore, devices must reload everything rather than pick up changes.
+  var resetAt = props_().getProperty('RESET_AT');
+  if (resetAt && since < Date.parse(resetAt)) return { serverTime: serverTime, reset: true, changed: false, tables: {} };
   var stamp = props_().getProperty('CHANGE_STAMP');
   // Cheap path: nothing has been written since the client last looked.
   if (stamp && Date.parse(stamp) < since - SYNC_OVERLAP_MS) {

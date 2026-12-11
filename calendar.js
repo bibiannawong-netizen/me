@@ -78,7 +78,7 @@ export const calendar = {
       }
       main.innerHTML = `${head}
         ${days.length ? days.map(([d, e, ts]) => `<section class="agenda-day">
-          <h3 class="agenda-date ${d === t ? 'is-today' : ''}">${esc(friendlyDate(d, { long: true }))}</h3>
+          <h3 aria-level="2" class="agenda-date ${d === t ? 'is-today' : ''}">${esc(friendlyDate(d, { long: true }))}</h3>
           ${e.map(eventLine).join('')}${ts.length ? `<div class="tasks">${ts.map(x => taskRow(x, { showDate: false })).join('')}</div>` : ''}</section>`).join('')
         : `<div class="card"><div class="empty"><div class="icon">📅</div><div class="title">Nothing in the next 60 days</div><p>Add an event, or give tasks a due date to see them here.</p></div></div>`}`;
     } else {
@@ -94,15 +94,15 @@ export const calendar = {
           <h2 class="month-title">${MONTHS[m - 1]} ${y}</h2>
           <a class="mini" href="#/calendar/${next}" aria-label="Next month">${icon('chevron')}</a>
           ${ym !== t.slice(0, 7) ? `<a class="btn ghost sm-btn" href="#/calendar/${t.slice(0, 7)}">Today</a>` : ''}</div>
-        <div class="month" role="grid" aria-label="${MONTHS[m - 1]} ${y}">
-          ${WEEKDAYS.map(w => `<div class="dow" role="columnheader">${w}</div>`).join('')}
+        <div class="month" role="group" aria-label="${MONTHS[m - 1]} ${y}">
+          ${WEEKDAYS.map(w => `<div class="dow" aria-hidden="true">${w}</div>`).join('')}
           ${cells.map(d => {
             const e = evs.filter(o => o.date === d), ts = tasksOn(d).filter(x => x.status !== 'done'), ms = mealsOn(d);
             const items = [
               ...e.map(o => `<span class="pill" style="--ec:${esc(catColour(o.ev.category_id))}">${esc(o.ev.title)}</span>`),
               ...ts.map(x => `<span class="pill task-pill">${esc(x.title)}</span>`),
               ...ms.map(x => `<span class="pill meal-pill">${esc(mealName(x))}</span>`)];
-            return `<button class="day ${d.slice(0, 7) !== ym ? 'other' : ''} ${d === t ? 'is-today' : ''}" data-day="${d}" role="gridcell"
+            return `<button class="day ${d.slice(0, 7) !== ym ? 'other' : ''} ${d === t ? 'is-today' : ''}" data-day="${d}"
               aria-label="${esc(friendlyDate(d, { long: true }))}${items.length ? `, ${items.length} item${items.length === 1 ? '' : 's'}` : ''}">
               <span class="num">${Number(d.slice(8))}</span>
               <span class="pills">${items.slice(0, 3).join('')}${items.length > 3 ? `<span class="more">+${items.length - 3}</span>` : ''}</span>

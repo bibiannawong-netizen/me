@@ -46,7 +46,7 @@ export const plan = {
       <div class="week">${days.map(d => {
         const ms = mealsOn(d);
         return `<section class="wday card ${d === t ? 'is-today' : ''} ${d < t ? 'is-past' : ''}">
-          <h3 class="wday-h">${esc(WEEKDAYS_LONG[weekday(d)])} <span class="muted">${Number(d.slice(8))}</span>${d === t ? ' <span class="badge sage">Today</span>' : ''}</h3>
+          <h3 class="wday-h" aria-level="2">${esc(WEEKDAYS_LONG[weekday(d)])} <span class="muted">${Number(d.slice(8))}</span>${d === t ? ' <span class="badge sage">Today</span>' : ''}</h3>
           ${slots.map(s => {
             const here = ms.filter(m => m.slot_id === s.id);
             return `<div class="wslot"><span class="wslot-name">${esc(s.name)}</span><span class="wslot-meals">${here.map(mealChip).join('')}

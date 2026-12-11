@@ -44,7 +44,7 @@ export function openNeeds(rangeKey = 'rest') {
         <select class="input sm" data-shop="${k}" aria-label="Shop for ${esc(x.name)}">${shopOptions(x.shop, { none: 'Any shop' })}</select></div>`).join('')}</div>`;
   };
   const { sheet, close } = openSheet(`<h2>What do we need?</h2>
-    <div class="chips tight" role="tablist">${ranges.map(([k, l]) => `<button class="chip" data-range="${k}" aria-pressed="${k === key}">${esc(l)}</button>`).join('')}</div>
+    <div class="chips tight" role="group" aria-label="Which days">${ranges.map(([k, l]) => `<button class="chip" data-range="${k}" aria-pressed="${k === key}">${esc(l)}</button>`).join('')}</div>
     <p class="muted" style="margin-bottom:6px">${esc(friendlyDate(from))} to ${esc(/^(Today|Tomorrow)$/.test(friendlyDate(to)) ? friendlyDate(to).toLowerCase() : friendlyDate(to))}: ${planned.length} meal${planned.length === 1 ? '' : 's'} planned${noRecipe ? `, ${noRecipe} without a recipe` : ''}.</p>
     ${items.length ? group('buy', 'Need to buy', '') + group('have', 'Probably have', 'Found in your fridge or pantry. Tick anything you need more of.') + group('listed', 'Already on the list', '')
       : `<div class="card"><div class="empty"><div class="icon">🧺</div><div class="title">Nothing to add</div>

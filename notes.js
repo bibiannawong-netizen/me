@@ -17,13 +17,13 @@ export function sortedNotes() {
 export function noteCard(n, cats = noteCats()) {
   const cat = cats.find(c => c.id === n.category_id);
   const img = n.image_url && /^https:\/\//.test(n.image_url) ? `<img class="note-img" src="${esc(n.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
-  return `<article class="note" data-note="${esc(n.id)}" tabindex="0" role="button" aria-label="Open note ${esc(n.title)}">
+  return `<div class="note" data-note="${esc(n.id)}" tabindex="0" role="button" aria-label="Open note ${esc(n.title)}">
     ${img}<div class="note-body">
-      <h3 class="note-title">${n.pinned ? `<span class="pin" title="Pinned">${icon('pin')}</span>` : ''}${esc(n.title)}</h3>
+      <h3 class="note-title" aria-level="2">${n.pinned ? `<span class="pin" title="Pinned">${icon('pin')}</span>` : ''}${esc(n.title)}</h3>
       <div class="note-text md">${renderMarkdown(n.body)}</div>
       <div class="note-foot">${cat ? `<span class="badge" style="background:${esc(cat.colour || COLOURS[0])}1f;color:${esc(cat.colour || COLOURS[0])}">${esc(cat.name)}</span>` : '<span></span>'}
         <span class="muted">${esc(relativeTime(n.updated_at))}</span></div>
-    </div></article>`;
+    </div></div>`;
 }
 
 export function bindNoteCards(root) {
