@@ -23,6 +23,7 @@ export const more = {
       <div class="list">${row('#/notes', 'note', 'Household notes', `${rows('Notes').length} note${rows('Notes').length === 1 ? '' : 's'}`)}</div>
       <div class="section-title">Settings</div>
       <div class="list">
+        ${row('#/more/notifications', 'bell', 'Notifications', 'Reminders, morning email, weekly summary')}
         ${row('#/more/profile', 'user', 'Your profile', `${m?.display_name || ''} · ${m?.email || ''}`)}
         ${row('#/more/devices', 'devices', 'Signed-in devices')}
         ${row('#/more/trash', 'trash', 'Recently deleted', 'Restore anything deleted in the last 30 days')}
@@ -156,6 +157,7 @@ export const about = {
         <dt>Last synced</dt><dd>${esc(relativeTime(s.lastSyncAt))}</dd>
         <dt>Server</dt><dd id="st-server">Checking…</dd>
         <dt>Last backup</dt><dd id="st-backup">…</dd>
+        <dt>Reminder service</dt><dd id="st-ticker">…</dd>
         <dt>Emails left today</dt><dd id="st-quota">…</dd>
       </dl>
       <button class="btn block" style="margin-top:16px" data-sync>${icon('sync')} Sync now</button></div>
@@ -171,7 +173,8 @@ export const about = {
       about.render(main);
     }));
     try {
-      const st = await api('system.status');
+      const st = await api('system.status', { appUrl: location.origin + location.pathname });
+      main.querySelector('#st-ticker').textContent = st.tickerInstalled ? `On · checked ${relativeTime(st.lastTickAt)}` : 'Starting…';
       main.querySelector('#st-server').textContent = `OK · v${st.version}`;
       main.querySelector('#st-backup').textContent = st.lastBackupAt ? relativeTime(st.lastBackupAt) : 'Tonight (first one)';
       main.querySelector('#st-quota').textContent = String(st.emailQuotaLeft);

@@ -5,6 +5,7 @@ import { esc, icon, toast, toastError, openSheet, busy } from './ui.js';
 import { today, addDays, startOfWeek, diffDays, daysInMonth, friendlyDate, occurrencesBetween, describeRule, WEEKDAYS, MONTHS } from './dates.js';
 import { listItems, COLOURS } from './lists.js';
 import { taskRow, bindTaskRows, openTaskEditor } from './tasks.js';
+import { reminderField, bellIfAny } from './reminders.js';
 
 // ---------------------------------------------------------------------------
 // What happens on which day
@@ -38,7 +39,7 @@ export function eventLine(o) {
   const time = e.all_day || !e.start_time ? 'All day' : (o.first ? e.start_time : 'cont.') + (e.end_time && o.last ? `–${e.end_time}` : '');
   return `<button class="event" data-event="${esc(e.id)}" style="--ec:${esc(catColour(e.category_id))}">
     <span class="event-time">${esc(time)}</span>
-    <span class="event-body"><span class="event-title">${esc(e.title)}${e.recurrence ? ` <span class="muted">${icon('repeat')}</span>` : ''}</span>
+    <span class="event-body"><span class="event-title">${esc(e.title)}${e.recurrence ? ` <span class="muted">${icon('repeat')}</span>` : ''}${bellIfAny('event', e.id) ? ` <span class="muted">${bellIfAny('event', e.id)}</span>` : ''}</span>
       ${e.location ? `<span class="event-sub">${esc(e.location)}</span>` : ''}</span></button>`;
 }
 
@@ -169,7 +170,7 @@ export function openEventEditor(id, defaults = {}) {
           <option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select>
         <div id="e-rep-more"></div>
         ${e?.recurrence ? '<div class="hint">Changes apply to every repeat of this event.</div>' : ''}</div>
-      <p class="hint" style="margin:-4px 0 12px">Event reminders arrive in the next phase.</p>
+      <div class="field"><label>Reminders</label><div id="e-rems"></div></div>
       <div class="error-text" id="e-err" role="alert"></div>
       <div class="btn-row">${e ? `<button class="btn" type="button" data-del>${icon('trash')} Delete</button>` : '<button class="btn" type="button" data-close>Cancel</button>'}
         <button class="btn primary" type="submit">Save</button></div>
@@ -178,7 +179,10 @@ export function openEventEditor(id, defaults = {}) {
   const f = sheet.querySelector('#f-ev');
   const $ = (s) => f.querySelector(s);
   const syncAllDay = () => f.querySelectorAll('.time-f').forEach(x => { x.style.display = $('#e-allday').checked ? 'none' : ''; });
-  $('#e-allday').addEventListener('change', syncAllDay); syncAllDay();
+  const rem = reminderField($('#e-rems'), { type: 'event', id: e?.id,
+    getWhen: () => ({ date: $('#e-sd').value, time: $('#e-allday').checked ? '' : $('#e-st').value }) });
+  $('#e-allday').addEventListener('change', () => { syncAllDay(); rem.redraw(); }); syncAllDay();
+  ['#e-sd', '#e-st'].forEach(sel => $(sel).addEventListener('change', () => rem.redraw()));
   const rep = $('#e-rep'); rep.value = rule?.freq || '';
   const drawRep = () => {
     const box = $('#e-rep-more');
@@ -216,7 +220,8 @@ export function openEventEditor(id, defaults = {}) {
       category_id: $('#e-cat').value || null, recurrence: rule };
     busy(f.querySelector('[type=submit]'), async () => {
       try {
-        if (e) await update('Events', e.id, rec); else await create('Events', rec);
+        if (e) { await update('Events', e.id, rec); await rem.save(e.id); }
+        else { const saved = await create('Events', rec); await rem.save(saved.id); }
         close(); toast(e ? 'Event saved' : 'Event added');
       } catch (ex) {
         if (ex.code === 'CONFLICT') { close(); toast('This event was changed on another device. Showing the latest.'); openEventEditor(e.id); }

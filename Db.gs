@@ -112,6 +112,7 @@ function cleanRecord_(table, input) {
     out[k] = cleanValue_(table, k, types[k], input[k]);
   });
   if (out.recurrence) validateRecurrence_(out.recurrence);
+  if (table === 'Reminders') validateReminder_(out);
   return out;
 }
 

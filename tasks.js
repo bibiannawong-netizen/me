@@ -4,6 +4,7 @@ import { rows, byId, create, update, remove, completeTask, reopenTask } from './
 import { esc, icon, toast, toastError, openSheet, busy } from './ui.js';
 import { today, addDays, endOfWeek, friendlyDate, describeRule, WEEKDAYS } from './dates.js';
 import { listItems, COLOURS } from './lists.js';
+import { reminderField, bellIfAny } from './reminders.js';
 
 export const VIEWS = [
   ['today', 'Today'], ['tomorrow', 'Tomorrow'], ['overdue', 'Overdue'], ['week', 'This week'],
@@ -59,6 +60,7 @@ export function taskRow(t, { showDate = true, showProject = true } = {}) {
   if (showDate && t.due_date) meta.push(`<span class="${late ? 'late' : ''}">${esc(friendlyDate(t.due_date))}${t.due_time ? ' ' + esc(t.due_time) : ''}</span>`);
   else if (t.due_time) meta.push(`<span>${esc(t.due_time)}</span>`);
   if (t.recurrence) meta.push(`<span title="${esc(describeRule(t.recurrence))}">${icon('repeat')}</span>`);
+  if (!done) { const bell = bellIfAny('task', t.id); if (bell) meta.push(bell); }
   if (subs.length) meta.push(`<span>${subs.filter(s => s.done).length}/${subs.length}</span>`);
   if (t.links?.length) meta.push(`<span>${icon('link')}</span>`);
   if (proj && showProject) meta.push(`<span class="tag-proj">${esc(proj.title)}</span>`);
@@ -175,6 +177,7 @@ export function openTaskEditor(id, defaults = {}) {
         <div class="grid two" style="gap:10px">
           <input class="input" id="t-date" type="date" value="${esc(v.due_date || '')}" aria-label="Due date">
           <input class="input" id="t-time" type="time" value="${esc(v.due_time || '')}" aria-label="Due time (optional)"></div></div>
+      <div class="field"><label>Reminders</label><div id="rems"></div></div>
       <div class="field"><label>Priority</label>
         <div class="segmented seg-sm" id="t-pri">${PRIORITIES.map(([k, l]) =>
           `<button type="button" data-pri="${k}" aria-pressed="${(v.priority || '') === k}">${l}</button>`).join('')}</div></div>
@@ -197,7 +200,6 @@ export function openTaskEditor(id, defaults = {}) {
           <button class="btn" type="button" data-sub-add aria-label="Add subtask">${icon('plus')}</button></div></div>
       <div class="field"><label>Links</label><div id="links"></div>
         <button class="btn ghost" type="button" data-link-add>${icon('link')} Add a link</button></div>
-      <p class="hint" style="margin:-4px 0 12px">Reminders for tasks arrive in the next phase.</p>
       <div class="error-text" id="t-err" role="alert"></div>
       <div class="btn-row">
         ${t ? `<button class="btn" type="button" data-del>${icon('trash')} Delete</button>` : '<button class="btn" type="button" data-close>Cancel</button>'}
@@ -211,7 +213,9 @@ export function openTaskEditor(id, defaults = {}) {
   let priority = v.priority || '';
 
   // Due date quick chips
-  f.querySelectorAll('[data-due]').forEach(b => b.addEventListener('click', () => { $('#t-date').value = b.dataset.due; if (!b.dataset.due) $('#t-time').value = ''; }));
+  const rem = reminderField($('#rems'), { type: 'task', id: t?.id, getWhen: () => ({ date: $('#t-date').value, time: $('#t-date').value ? $('#t-time').value : '' }) });
+  f.querySelectorAll('[data-due]').forEach(b => b.addEventListener('click', () => { $('#t-date').value = b.dataset.due; if (!b.dataset.due) $('#t-time').value = ''; rem.redraw(); }));
+  ['#t-date', '#t-time'].forEach(sel => $(sel).addEventListener('change', () => rem.redraw()));
   // Priority
   f.querySelectorAll('[data-pri]').forEach(b => b.addEventListener('click', () => {
     priority = b.dataset.pri; f.querySelectorAll('[data-pri]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -323,10 +327,11 @@ export function openTaskEditor(id, defaults = {}) {
     };
     busy(f.querySelector('[type=submit]'), async () => {
       try {
-        if (t) await update('Tasks', t.id, rec);
+        if (t) { await update('Tasks', t.id, rec); await rem.save(t.id); }
         else {
           const saved = await create('Tasks', { ...rec, status: 'open' });
           for (const [i, s] of pendingSubs.entries()) await create('Subtasks', { task_id: saved.id, title: s.title, done: !!s.done, sort_order: i });
+          await rem.save(saved.id);
         }
         close(); toast(t ? 'Task saved' : 'Task added');
       } catch (ex) {

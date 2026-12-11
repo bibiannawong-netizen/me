@@ -6,7 +6,7 @@
  * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
  */
 
-var APP_VERSION = '0.3.0';
+var APP_VERSION = '0.4.0';
 
 /**
  * action name -> { fn, auth } . auth:false actions work without a session.
@@ -35,7 +35,11 @@ function routes_() { return {
   'tasks.complete':    { fn: tasksComplete_ },
   'tasks.reopen':      { fn: tasksReopen_ },
   'projects.fromIdea': { fn: projectsFromIdea_ },
-  'system.status':     { fn: systemStatus_ }
+  'system.status':     { fn: systemStatus_ },
+  'notify.test':       { fn: notifyTest_ },
+  'notify.history':    { fn: notifyHistory_ },
+  'notify.upcoming':   { fn: notifyUpcoming_ },
+  'notify.check':      { fn: notifyCheck_ }
 }; }
 
 function doGet() {
@@ -79,6 +83,9 @@ function json_(obj) {
 
 /** Health info for Settings > About. */
 function systemStatus_(p, ctx) {
+  rememberAppUrl_(p.appUrl);
+  var ticker = false;
+  try { ticker = ensureTicker_(); } catch (e) { console.error(e); }
   var pr = props_();
   return {
     version: APP_VERSION,
@@ -87,6 +94,8 @@ function systemStatus_(p, ctx) {
     lastNightlyAt: pr.getProperty('LAST_NIGHTLY_AT'),
     lastNightlyError: pr.getProperty('LAST_NIGHTLY_ERROR'),
     emailQuotaLeft: MailApp.getRemainingDailyQuota(),
+    tickerInstalled: ticker,
+    lastTickAt: pr.getProperty('LAST_TICK_AT'),
     serverTime: nowIso_()
   };
 }

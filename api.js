@@ -15,7 +15,7 @@ export const isConfigured = () => /^https:\/\/script\.google\.com\/macros\/s\/.+
 export async function api(action, payload = {}) {
   if (!isConfigured()) throw new ApiError('NOT_CONFIGURED', 'The app is not connected to its back end yet.');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), 75000); // the first request after an update can take a while
   let res;
   try {
     res = await fetch(API_URL, {

@@ -12,6 +12,7 @@ import { ideas, openIdeaCapture } from './ideas.js';
 import { calendar, openEventEditor } from './calendar.js';
 import { today } from './dates.js';
 import { more, profile, devices, trash, about } from './more.js';
+import { notifications } from './notify.js';
 import { notes, openNoteEditor } from './notes.js';
 import { lists } from './lists.js';
 
@@ -38,6 +39,7 @@ const ROUTES = [
   [/^#\/more\/devices$/, devices],
   [/^#\/more\/trash$/, trash],
   [/^#\/more\/about$/, about],
+  [/^#\/more\/notifications$/, notifications],
   [/^#\/notes$/, notes],
   [/^#\/more\/lists\/([\w-]+)(?:\/(\w+))?$/, lists, (m) => ({ key: m[1], scope: m[2] })]
 ];

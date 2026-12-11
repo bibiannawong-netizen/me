@@ -386,3 +386,16 @@ a.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: n
 .soon-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; color: var(--ink3); font-size: 14px; }
 .soon-row span { display: inline-flex; align-items: center; gap: 6px; }
 .soon-row .badge { margin-left: auto; }
+
+/* ---------- Reminders (phase 3) ---------- */
+.rem-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.rem-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--gold-l); color: var(--ink2); border-radius: 18px;
+  padding: 2px 2px 2px 10px; font-size: 14px; min-height: 40px; }
+.rem-chip svg { width: 16px; height: 16px; color: var(--gold); }
+.rem-chip .mini { width: 36px; height: 36px; }
+.rem-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rem-add select.input { flex: 1 1 190px; width: auto; }
+.rem-add input[type=date], .rem-add input[type=time] { width: auto; }
+.n-more { margin: 6px 0 0 30px; display: grid; gap: 4px; }
+.n-more[hidden] { display: none; }
+.n-more .inline, .rem-add .inline { flex-wrap: wrap; }

@@ -106,9 +106,11 @@ function setMeta_(key, value) {
 /** (Re)creates the project's scheduled jobs. Safe to run again. */
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'nightly') ScriptApp.deleteTrigger(t);
+    if (t.getHandlerFunction() === 'nightly' || t.getHandlerFunction() === 'ticker') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('nightly').timeBased().everyDays(1).atHour(3).inTimezone(TZ).create();
+  ScriptApp.newTrigger('ticker').timeBased().everyMinutes(5).create();   // reminders and emails
+  CacheService.getScriptCache().put('ticker-ok', '1', 21600);
 }
 
 /** Runs once a night (between 03:00 and 04:00 London time). */
@@ -126,6 +128,7 @@ function nightly() {
       hardDeleteWhere_('Sessions', function (s) {
         return (s.revoked_at && Date.parse(s.revoked_at) < cutoff) || Date.parse(s.expires_at) < cutoff;
       });
+      notifyNightlyCleanup_();
     });
     pr.deleteProperty('LAST_NIGHTLY_ERROR');
   } catch (e) {

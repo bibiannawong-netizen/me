@@ -285,6 +285,7 @@ export async function completeTask(id) {
     const r = await api('tasks.complete', { id, version: cur.version });
     applyRows('Tasks', [r.task].concat(r.next ? [r.next] : []));
     if (r.nextSubtasks?.length) applyRows('Subtasks', r.nextSubtasks);
+    if (r.nextReminders?.length) applyRows('Reminders', r.nextReminders);
     saveCache(); emit();
     return r;
   } catch (e) {

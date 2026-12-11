@@ -17,10 +17,12 @@ Your personal household app: to-dos, calendar, meals, grocery list, recipes, fri
 | `ui.js` | Icons, toasts, sheets, confirmations, London dates |
 | `main.js` | Start-up, navigation, sign-in and sign-out |
 | `signin.js`, `home.js`, `placeholders.js`, `more.js` | One file per screen |
+| `reminders.js`, `notify.js` | Reminders on tasks and events; the Notifications screen |
 | `Schema.gs` | Every table and column (add-only) |
 | `Db.gs` | Reading and writing the Sheet |
 | `Auth.gs` | Email codes, sessions, devices |
 | `Api.gs` | Data and sync actions |
+| `Notify.gs` | Reminders, overdue alerts, morning and weekly emails (the 5-minute ticker) |
 | `Setup.gs` | Setup, migrations, nightly backup |
 | `Code.gs` | Web app entry point and routes |
 

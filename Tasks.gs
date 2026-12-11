@@ -2,9 +2,9 @@
  * ME — Tasks.gs
  * Completing and reopening tasks, including recurring ones.
  *
- *  tasks.complete {id, version} -> {task, next, nextSubtasks}
+ *  tasks.complete {id, version} -> {task, next, nextSubtasks, nextReminders}
  *     Marks the task done. If it repeats, creates the next one (same details,
- *     subtasks unticked) on the next due date.
+ *     subtasks unticked, same reminders) on the next due date.
  *  tasks.reopen {id}            -> {task, removed}
  *     Marks it open again and removes the next repeat if it hasn't been touched.
  *
@@ -82,11 +82,11 @@ function tasksComplete_(p, ctx) {
     if (p.version !== undefined && p.version !== null && Number(p.version) !== Number(t.version)) {
       throw apiError_('CONFLICT', 'This task was changed on another device.', { current: t });
     }
-    if (t.status === 'done') return { task: t, next: null, nextSubtasks: [] };
+    if (t.status === 'done') return { task: t, next: null, nextSubtasks: [], nextReminders: [] };
     var now = nowIso_();
     var done = update_('Tasks', id, { status: 'done', completed_at: now, completed_by: ctx.member.id }, null, ctx.member.id, true);
 
-    var next = null, nextSubtasks = [];
+    var next = null, nextSubtasks = [], nextReminders = [];
     if (t.recurrence && t.due_date) {
       var nd = nextOccurrence_(t.due_date, t.recurrence);
       if (nd) {
@@ -98,10 +98,14 @@ function tasksComplete_(p, ctx) {
         readAll_('Subtasks').filter(function (s) { return s.task_id === id; }).forEach(function (s) {
           nextSubtasks.push(insert_('Subtasks', { task_id: next.id, title: s.title, done: false, sort_order: s.sort_order }, ctx.member.id));
         });
+        readAll_('Reminders').filter(function (r) { return r.target_type === 'task' && r.target_id === id && !r.at_date; }).forEach(function (r) {
+          nextReminders.push(insert_('Reminders', { target_type: 'task', target_id: next.id, minutes_before: r.minutes_before,
+            at_time: r.at_time, recipient_ids: r.recipient_ids, status: r.status || 'active' }, ctx.member.id));
+        });
         if (!t.series_id) done = update_('Tasks', id, { series_id: id }, null, ctx.member.id, true);
       }
     }
-    return { task: done, next: next, nextSubtasks: nextSubtasks };
+    return { task: done, next: next, nextSubtasks: nextSubtasks, nextReminders: nextReminders };
   });
 }
 
@@ -121,6 +125,8 @@ function tasksReopen_(p, ctx) {
           removed.push(o.id);
           readAll_('Subtasks').filter(function (s) { return s.task_id === o.id; })
             .forEach(function (s) { softDelete_('Subtasks', s.id, ctx.member.id); });
+          readAll_('Reminders').filter(function (r) { return r.target_type === 'task' && r.target_id === o.id; })
+            .forEach(function (r) { softDelete_('Reminders', r.id, ctx.member.id); });
         }
       });
     }
