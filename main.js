@@ -5,7 +5,11 @@ import * as store from './store.js';
 import { esc, icon, toast, openSheet } from './ui.js';
 import { renderSignIn } from './signin.js';
 import { home } from './home.js';
-import { food } from './placeholders.js';
+import { food } from './food.js';
+import { openGroceryEditor } from './grocery.js';
+import { openPantryEditor } from './fridge.js';
+import { openMealEditor } from './mealplan.js';
+import { openNewRecipe } from './recipes.js';
 import { todo, openTaskEditor } from './tasks.js';
 import { projects, projectPage } from './projects.js';
 import { ideas, openIdeaCapture } from './ideas.js';
@@ -33,7 +37,7 @@ const ROUTES = [
   [/^#\/projects\/([\w-]+)$/, projectPage, (m) => ({ id: m[1] })],
   [/^#\/ideas$/, ideas],
   [/^#\/calendar(?:\/([\w-]+))?$/, calendar, (m) => ({ mode: m[1] === 'agenda' ? 'agenda' : 'month', month: m[1] !== 'agenda' ? m[1] : undefined })],
-  [/^#\/food(?:\/(\w+))?$/, food, (m) => ({ sub: m[1] })],
+  [/^#\/food(?:\/(\w+))?(?:\/([\w-]+))?$/, food, (m) => ({ sub: m[1], arg: m[2] })],
   [/^#\/more$/, more],
   [/^#\/more\/profile$/, profile],
   [/^#\/more\/devices$/, devices],
@@ -89,8 +93,8 @@ function updateSyncBadge(s) {
 
 function openQuickAdd() {
   const items = [
-    ['todo', 'Task', ''], ['calendar', 'Event', ''], ['bulb', 'Idea', ''], ['note', 'Note', ''], ['cart', 'Grocery item', 'Phase 4'],
-    ['fridge', 'Fridge item', 'Phase 4'], ['food', 'Meal', 'Phase 4']
+    ['todo', 'Task', ''], ['calendar', 'Event', ''], ['bulb', 'Idea', ''], ['note', 'Note', ''], ['cart', 'Grocery item', ''],
+    ['fridge', 'Fridge item', ''], ['food', 'Meal', ''], ['book', 'Recipe', '']
   ];
   const { sheet, close } = openSheet(`<h2>Quick add</h2><div class="list">${items.map(i => i[2]
     ? `<div class="row" style="cursor:default;opacity:.6"><span class="icon">${icon(i[0])}</span>
@@ -99,7 +103,9 @@ function openQuickAdd() {
       <span class="body"><span class="title">${esc(i[1])}</span></span>${icon('chevron', 'chev')}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:12px" data-close>Close</button>`, { label: 'Quick add' });
   const go = { note: () => openNoteEditor(null), todo: () => openTaskEditor(null, { due_date: today() }),
-    calendar: () => openEventEditor(null, { start_date: today() }), bulb: () => openIdeaCapture() };
+    calendar: () => openEventEditor(null, { start_date: today() }), bulb: () => openIdeaCapture(),
+    cart: () => openGroceryEditor(null), fridge: () => openPantryEditor(null), food: () => openMealEditor(null, { date: today() }),
+    book: () => openNewRecipe() };
   sheet.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { close(); go[b.dataset.add](); }));
 }
 

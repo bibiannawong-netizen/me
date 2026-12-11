@@ -317,3 +317,30 @@ export async function projectFromIdea(payload) {
   saveCache(); emit();
   return r;
 }
+
+// ---------------------------------------------------------------------------
+// Food
+// ---------------------------------------------------------------------------
+
+/** Saves a recipe and its ingredients in one request. */
+export async function saveRecipe({ id, recipe, ingredients }) {
+  const cur = id ? byId('Recipes', id) : null;
+  const r = await api('recipes.save', { id: id || undefined, version: cur?.version, recipe, ingredients });
+  applyRows('Recipes', [r.recipe]);
+  applyRows('RecipeIngredients', r.ingredients);
+  const m = state.tables.RecipeIngredients;
+  r.removed.forEach(rid => m?.delete(rid));
+  saveCache(); emit();
+  return r;
+}
+
+/** Soft-deletes several records at once. Returns a function that undoes it. */
+export async function removeMany(table, ids) {
+  if (!ids.length) return async () => {};
+  const m = state.tables[table];
+  const before = ids.map(id => m?.get(id)).filter(Boolean);
+  ids.forEach(id => m?.delete(id)); emit();
+  try { await api('data.deleteMany', { table, ids }); saveCache(); }
+  catch (e) { before.forEach(r => m.set(r.id, r)); emit(); throw e; }
+  return async () => { const back = await api('data.restoreMany', { table, ids }); applyRows(table, back); saveCache(); emit(); };
+}

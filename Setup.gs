@@ -183,3 +183,13 @@ function trimBackups_(folder) {
 
 /** Run by hand from the editor to make a backup right now. */
 function backupNow() { backup_('manual'); Logger.log('Backup saved to the "ME Backups" folder in Drive.'); }
+
+/**
+ * Run once from the editor after an update that needs a new Google permission
+ * (Phase 4 added reading recipe pages). Google then asks you to allow it.
+ */
+function authorize() {
+  UrlFetchApp.fetch('https://www.google.com/robots.txt', { muteHttpExceptions: true });
+  Logger.log('Permissions are set. Emails left today: ' + MailApp.getRemainingDailyQuota());
+}
+

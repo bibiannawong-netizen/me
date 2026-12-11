@@ -30,7 +30,9 @@ export function eventsBetween(from, to) {
 export const tasksOn = (d) => rows('Tasks').filter(t => t.due_date === d).sort((a, b) =>
   (a.status === 'done') - (b.status === 'done') || String(a.due_time || '99').localeCompare(String(b.due_time || '99')));
 
-export const mealsOn = (d) => rows('MealPlan').filter(m => m.date === d);
+export const mealsOn = (d) => rows('MealPlan').filter(m => m.date === d)
+  .sort((a, b) => (byId('MealSlots', a.slot_id)?.sort_order ?? 99) - (byId('MealSlots', b.slot_id)?.sort_order ?? 99));
+const mealName = (m) => (m.recipe_id && byId('Recipes', m.recipe_id)?.title) || m.title || 'Meal';
 
 const catColour = (id) => (id && byId('Categories', id)?.colour) || '#2563A8';
 
@@ -99,7 +101,7 @@ export const calendar = {
             const items = [
               ...e.map(o => `<span class="pill" style="--ec:${esc(catColour(o.ev.category_id))}">${esc(o.ev.title)}</span>`),
               ...ts.map(x => `<span class="pill task-pill">${esc(x.title)}</span>`),
-              ...ms.map(x => `<span class="pill meal-pill">${esc(x.title || 'Meal')}</span>`)];
+              ...ms.map(x => `<span class="pill meal-pill">${esc(mealName(x))}</span>`)];
             return `<button class="day ${d.slice(0, 7) !== ym ? 'other' : ''} ${d === t ? 'is-today' : ''}" data-day="${d}" role="gridcell"
               aria-label="${esc(friendlyDate(d, { long: true }))}${items.length ? `, ${items.length} item${items.length === 1 ? '' : 's'}` : ''}">
               <span class="num">${Number(d.slice(8))}</span>
@@ -123,7 +125,8 @@ export function openDay(d) {
     return `<h2>${esc(friendlyDate(d, { long: true }))}</h2>
       ${evs.length ? evs.map(eventLine).join('') : ''}
       ${ts.length ? `<div class="section-title">Tasks</div><div class="tasks">${ts.map(x => taskRow(x, { showDate: false })).join('')}</div>` : ''}
-      ${ms.length ? `<div class="section-title">Meals</div>${ms.map(x => `<div class="row" style="cursor:default"><span class="icon">${icon('food')}</span><span class="body"><span class="title">${esc(x.title || 'Meal')}</span></span></div>`).join('')}` : ''}
+      ${ms.length ? `<div class="section-title">Meals</div>${ms.map(x => `<a class="row" href="${x.recipe_id && byId('Recipes', x.recipe_id) ? '#/food/recipes/' + esc(x.recipe_id) : '#/food/plan/' + d}" data-close-day><span class="icon">${icon('food')}</span><span class="body"><span class="title">${esc(mealName(x))}</span>
+        <span class="sub" style="display:block">${esc(byId('MealSlots', x.slot_id)?.name || '')}</span></span>${icon('chevron', 'chev')}</a>`).join('')}` : ''}
       ${!evs.length && !ts.length && !ms.length ? '<p class="muted" style="margin-bottom:12px">Nothing planned.</p>' : ''}
       <div class="btn-row" style="margin-top:14px">
         <button class="btn" data-add-task>${icon('todo')} Add task</button>
@@ -132,7 +135,7 @@ export function openDay(d) {
   const { sheet, close } = openSheet(draw(), { label: friendlyDate(d, { long: true }) });
   const bind = () => {
     bindEvents(sheet); bindTaskRows(sheet);
-    sheet.querySelectorAll('[data-event],[data-open]').forEach(b => b.addEventListener('click', close, { capture: true }));
+    sheet.querySelectorAll('[data-event],[data-open],[data-close-day]').forEach(b => b.addEventListener('click', close, { capture: true }));
     sheet.querySelector('[data-add-task]').addEventListener('click', () => { close(); openTaskEditor(null, { due_date: d }); });
     sheet.querySelector('[data-add-event]').addEventListener('click', () => { close(); openEventEditor(null, { start_date: d }); });
   };

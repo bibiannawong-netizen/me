@@ -18,11 +18,14 @@ Your personal household app: to-dos, calendar, meals, grocery list, recipes, fri
 | `main.js` | Start-up, navigation, sign-in and sign-out |
 | `signin.js`, `home.js`, `placeholders.js`, `more.js` | One file per screen |
 | `reminders.js`, `notify.js` | Reminders on tasks and events; the Notifications screen |
+| `food.js`, `mealplan.js`, `grocery.js`, `recipes.js`, `fridge.js`, `foodutil.js` | The Food tab: Plan, Grocery, Recipes, Fridge |
+| `ingredients.js` | Reads ingredient lines and pasted recipes (English and Chinese) |
 | `Schema.gs` | Every table and column (add-only) |
 | `Db.gs` | Reading and writing the Sheet |
 | `Auth.gs` | Email codes, sessions, devices |
 | `Api.gs` | Data and sync actions |
 | `Notify.gs` | Reminders, overdue alerts, morning and weekly emails (the 5-minute ticker) |
+| `Food.gs` | Recipe import from links, saving recipes with ingredients, bulk clear |
 | `Setup.gs` | Setup, migrations, nightly backup |
 | `Code.gs` | Web app entry point and routes |
 

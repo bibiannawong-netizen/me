@@ -8,6 +8,11 @@ import { taskRow, bindTaskRows, isOpen, sortTasks } from './tasks.js';
 import { eventsBetween, eventLine, bindEvents } from './calendar.js';
 import { ideasToRevisit, openIdea } from './ideas.js';
 import { projectCard } from './projects.js';
+import { mealsOn, mealTitle, openMealEditor } from './mealplan.js';
+import { useSoon, expiryInfo, bindPantryRows } from './fridge.js';
+import { shops, shopLabel } from './foodutil.js';
+import { listItems } from './lists.js';
+import { byId } from './store.js';
 
 export const home = {
   title: 'Home', tab: 'home', live: true,
@@ -70,11 +75,11 @@ export const home = {
       ${projects.length ? `<div class="section-title">Projects</div><div class="projects">${projects.map(projectCard).join('')}</div>` : ''}
       ${pinned.length ? `<div class="section-title">Pinned notes</div><div class="notes-grid">${pinned.map(n => noteCard(n)).join('')}</div>` : ''}
 
-      <div class="section-title">Coming soon</div>
-      <div class="card soon-row"><span>${icon('food')} Meals</span><span>${icon('cart')} Shopping</span><span>${icon('fridge')} Use soon</span>
-        <span class="badge">Phase 4</span></div>`;
+      ${foodSection(d)}`;
 
-    bindTaskRows(main); bindEvents(main); bindNoteCards(main);
+    bindTaskRows(main); bindEvents(main); bindNoteCards(main); bindPantryRows(main);
+    main.querySelectorAll('[data-meal]').forEach(b => b.addEventListener('click', () => openMealEditor(b.dataset.meal)));
+    main.querySelectorAll('[data-meal-add]').forEach(b => b.addEventListener('click', () => openMealEditor(null, { date: d, slot_id: b.dataset.mealAdd })));
     main.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => openIdea(b.dataset.idea)));
     const qa = main.querySelector('#h-qa');
     qa.addEventListener('submit', async (e) => {
@@ -101,4 +106,36 @@ function groupByDay(occ) {
   const days = [...new Set(occ.map(o => o.date))];
   return days.map(day => `<div class="mini-day"><div class="mini-date">${esc(friendlyDate(day))}</div>
     ${occ.filter(o => o.date === day).map(eventLine).join('')}</div>`).join('');
+}
+
+function foodSection(d) {
+  const slots = listItems('MealSlots').filter(s => !s.archived);
+  const meals = mealsOn(d);
+  const soon = useSoon().slice(0, 5);
+  const left = rows('GroceryItems').filter(g => !g.purchased);
+  const perShop = [...shops().map(s => [s.id, shopLabel(s.id)]), ['', 'Any shop']]
+    .map(([id, label]) => [label, left.filter(g => id ? g.supermarket_id === id : !g.supermarket_id || !byId('Supermarkets', g.supermarket_id)).length])
+    .filter(([, n]) => n);
+  return `<div class="grid two" style="margin-top:12px">
+    <section class="card">
+      <div class="card-head"><h3>${icon('food')} Today's meals</h3><a class="link" href="#/food/plan">Meal plan</a></div>
+      ${slots.length ? slots.map(s => {
+        const here = meals.filter(m => m.slot_id === s.id);
+        return `<div class="wslot"><span class="wslot-name">${esc(s.name)}</span><span class="wslot-meals">${here.map(m =>
+          `<button class="meal ${m.cooked_at ? 'is-cooked' : ''}" data-meal="${esc(m.id)}"><span>${esc(mealTitle(m))}</span></button>`).join('')}
+          ${here.length ? '' : `<button class="meal add" data-meal-add="${esc(s.id)}" aria-label="Plan ${esc(s.name)}">${icon('plus')}</button>`}</span></div>`;
+      }).join('') : '<p class="muted"><a href="#/more/lists/meal-slots">Set up meal slots</a> to plan meals.</p>'}
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>${icon('cart')} Shopping</h3><a class="link" href="#/food/grocery">Grocery list</a></div>
+      ${perShop.length ? `<div class="shop-chips">${perShop.map(([l, n]) => `<a class="chip" href="#/food/grocery">${esc(l)} <span class="count">${n}</span></a>`).join('')}</div>`
+        : '<p class="muted">Nothing on the list.</p>'}
+    </section>
+  </div>
+  ${soon.length ? `<div class="section-title">Use soon</div><div class="list">${soon.map(p => {
+    const e = expiryInfo(p.expiry_date);
+    return `<div class="gitem"><a class="gmain" href="#/food/fridge"><span class="gname">${esc(p.name)}</span>
+      <span class="gmeta"><span class="${e.cls}">${esc(e.label)}</span>${byId('StorageLocations', p.location_id) ? ' · ' + esc(byId('StorageLocations', p.location_id).name) : ''}</span></a>
+      <button class="btn ghost sm-btn" data-pused="${esc(p.id)}" aria-label="Used up: ${esc(p.name)}">${icon('check')} Used</button></div>`;
+  }).join('')}</div>` : ''}`;
 }
