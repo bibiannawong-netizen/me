@@ -6,7 +6,7 @@
  * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
  */
 
-var APP_VERSION = '0.2.0';
+var APP_VERSION = '0.3.0';
 
 /**
  * action name -> { fn, auth } . auth:false actions work without a session.
@@ -32,6 +32,9 @@ function routes_() { return {
   'data.reorder':      { fn: dataReorder_ },
   'lists.remove':      { fn: listsRemove_ },
   'lists.restore':     { fn: listsRestore_ },
+  'tasks.complete':    { fn: tasksComplete_ },
+  'tasks.reopen':      { fn: tasksReopen_ },
+  'projects.fromIdea': { fn: projectsFromIdea_ },
   'system.status':     { fn: systemStatus_ }
 }; }
 

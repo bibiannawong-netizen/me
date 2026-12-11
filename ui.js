@@ -39,6 +39,13 @@ const P = {
   down: '<path d="m6 9 6 6 6-6"/>',
   pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'
 };
 export function icon(name, cls = '') {
@@ -75,7 +82,11 @@ export function openSheet(html, { onOpen, label = 'Dialog' } = {}) {
   scrim.className = 'scrim';
   scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}"><div class="grabber"></div>${html}</div>`;
   const prevFocus = document.activeElement;
-  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); prevFocus?.focus?.(); };
+  const close = () => {
+    if (!scrim.isConnected) return;
+    scrim.remove(); document.removeEventListener('keydown', onKey); prevFocus?.focus?.();
+    window.dispatchEvent(new CustomEvent('me:sheet-closed'));
+  };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   scrim.addEventListener('click', (e) => { if (e.target === scrim) close(); });
   scrim.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });

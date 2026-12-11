@@ -18,7 +18,8 @@ var LIST_REFERENCES = {
   Categories: [['Tasks', 'category_id'], ['Events', 'category_id'], ['Notes', 'category_id'],
     ['GroceryItems', 'category_id'], ['PantryItems', 'category_id']],
   MealSlots: [['MealPlan', 'slot_id']],
-  StorageLocations: [['PantryItems', 'location_id']]
+  StorageLocations: [['PantryItems', 'location_id']],
+  Projects: [['Tasks', 'project_id'], ['Ideas', 'project_id']]
 };
 
 var MAX_BATCH = 100;

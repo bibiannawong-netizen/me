@@ -220,7 +220,8 @@ export const LIST_REFERENCES = {
   Categories: [['Tasks', 'category_id'], ['Events', 'category_id'], ['Notes', 'category_id'],
     ['GroceryItems', 'category_id'], ['PantryItems', 'category_id']],
   MealSlots: [['MealPlan', 'slot_id']],
-  StorageLocations: [['PantryItems', 'location_id']]
+  StorageLocations: [['PantryItems', 'location_id']],
+  Projects: [['Tasks', 'project_id'], ['Ideas', 'project_id']]
 };
 
 /** How many records point at a list item, from the copy on this device. */
@@ -269,4 +270,49 @@ export async function removeFromList(table, id, moveTo = null) {
     await api('lists.restore', { table, id, moved: res.moved });
     await sync();
   };
+}
+
+// ---------------------------------------------------------------------------
+// Tasks and projects
+// ---------------------------------------------------------------------------
+
+/** Ticks a task off. For repeating tasks the server creates the next one. */
+export async function completeTask(id) {
+  const m = state.tables.Tasks; const cur = m?.get(id);
+  if (!cur) throw new ApiError('NOT_FOUND', 'That task no longer exists.');
+  m.set(id, { ...cur, status: 'done', completed_at: new Date().toISOString(), _pending: true }); emit();
+  try {
+    const r = await api('tasks.complete', { id, version: cur.version });
+    applyRows('Tasks', [r.task].concat(r.next ? [r.next] : []));
+    if (r.nextSubtasks?.length) applyRows('Subtasks', r.nextSubtasks);
+    saveCache(); emit();
+    return r;
+  } catch (e) {
+    if (e.code === 'CONFLICT' && e.details?.current) m.set(id, e.details.current); else m.set(id, cur);
+    emit(); throw e;
+  }
+}
+
+/** Un-ticks a task (and removes an untouched repeat that ticking created). */
+export async function reopenTask(id) {
+  const m = state.tables.Tasks; const cur = m?.get(id);
+  if (!cur) throw new ApiError('NOT_FOUND', 'That task no longer exists.');
+  m.set(id, { ...cur, status: 'open', completed_at: null, _pending: true }); emit();
+  try {
+    const r = await api('tasks.reopen', { id });
+    applyRows('Tasks', [r.task]);
+    r.removed.forEach(rid => m.delete(rid));
+    saveCache(); emit();
+    return r;
+  } catch (e) { m.set(id, cur); emit(); throw e; }
+}
+
+/** Creates a project (and its tasks) from an idea, or from scratch when ideaId is null. */
+export async function projectFromIdea(payload) {
+  const r = await api('projects.fromIdea', payload);
+  applyRows('Projects', [r.project]);
+  applyRows('Tasks', r.tasks);
+  if (r.idea) applyRows('Ideas', [r.idea]);
+  saveCache(); emit();
+  return r;
 }

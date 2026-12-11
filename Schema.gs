@@ -10,7 +10,7 @@
  *    time (HH:mm, Europe/London), ts (UTC ISO timestamp).
  */
 
-var SCHEMA_VERSION = 1;
+var SCHEMA_VERSION = 2;
 
 /** Columns every user-data table carries, first and in this order. */
 var COMMON_COLUMNS = [
@@ -43,7 +43,8 @@ var TABLES = {
     ['title', 'str'], ['description', 'str'], ['due_date', 'date'], ['due_time', 'time'],
     ['priority', 'str'], ['category_id', 'str'], ['status', 'str'],
     ['completed_at', 'ts'], ['completed_by', 'str'], ['series_id', 'str'],
-    ['recurrence', 'json'], ['links', 'json']
+    ['recurrence', 'json'], ['links', 'json'],
+    ['project_id', 'str']                       // added in schema v2
   ]},
   Subtasks: { user: true, cols: [
     ['task_id', 'str'], ['title', 'str'], ['done', 'bool'], ['sort_order', 'num']
@@ -92,6 +93,15 @@ var TABLES = {
   ]},
   Notes: { user: true, cols: [
     ['title', 'str'], ['body', 'str'], ['image_url', 'str'], ['category_id', 'str'], ['pinned', 'bool']
+  ]},
+  // ---- schema v2 ----
+  Ideas: { user: true, cols: [
+    ['title', 'str'], ['notes', 'str'], ['status', 'str'],   // inbox | later | project | archived
+    ['remind_on', 'date'], ['project_id', 'str'], ['tags', 'json']
+  ]},
+  Projects: { user: true, cols: [
+    ['title', 'str'], ['outcome', 'str'], ['why', 'str'], ['status', 'str'],  // active | paused | done
+    ['target_date', 'date'], ['idea_id', 'str'], ['colour', 'str'], ['sort_order', 'num']
   ]},
 
   // ---- internal tables ----

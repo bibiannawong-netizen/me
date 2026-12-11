@@ -111,6 +111,7 @@ function cleanRecord_(table, input) {
     if (PROTECTED_FIELDS[k] || !types[k]) return; // ignore unknown / system fields
     out[k] = cleanValue_(table, k, types[k], input[k]);
   });
+  if (out.recurrence) validateRecurrence_(out.recurrence);
   return out;
 }
 

@@ -5,7 +5,12 @@ import * as store from './store.js';
 import { esc, icon, toast, openSheet } from './ui.js';
 import { renderSignIn } from './signin.js';
 import { home } from './home.js';
-import { todo, calendar, food } from './placeholders.js';
+import { food } from './placeholders.js';
+import { todo, openTaskEditor } from './tasks.js';
+import { projects, projectPage } from './projects.js';
+import { ideas, openIdeaCapture } from './ideas.js';
+import { calendar, openEventEditor } from './calendar.js';
+import { today } from './dates.js';
 import { more, profile, devices, trash, about } from './more.js';
 import { notes, openNoteEditor } from './notes.js';
 import { lists } from './lists.js';
@@ -22,8 +27,11 @@ const TABS = [
 
 const ROUTES = [
   [/^#\/home$/, home],
-  [/^#\/todo$/, todo],
-  [/^#\/calendar$/, calendar],
+  [/^#\/todo(?:\/(\w+))?$/, todo, (m) => ({ view: m[1] })],
+  [/^#\/projects$/, projects],
+  [/^#\/projects\/([\w-]+)$/, projectPage, (m) => ({ id: m[1] })],
+  [/^#\/ideas$/, ideas],
+  [/^#\/calendar(?:\/([\w-]+))?$/, calendar, (m) => ({ mode: m[1] === 'agenda' ? 'agenda' : 'month', month: m[1] !== 'agenda' ? m[1] : undefined })],
   [/^#\/food(?:\/(\w+))?$/, food, (m) => ({ sub: m[1] })],
   [/^#\/more$/, more],
   [/^#\/more\/profile$/, profile],
@@ -79,7 +87,7 @@ function updateSyncBadge(s) {
 
 function openQuickAdd() {
   const items = [
-    ['note', 'Note', ''], ['todo', 'Task', 'Phase 2'], ['calendar', 'Event', 'Phase 2'], ['cart', 'Grocery item', 'Phase 4'],
+    ['todo', 'Task', ''], ['calendar', 'Event', ''], ['bulb', 'Idea', ''], ['note', 'Note', ''], ['cart', 'Grocery item', 'Phase 4'],
     ['fridge', 'Fridge item', 'Phase 4'], ['food', 'Meal', 'Phase 4']
   ];
   const { sheet, close } = openSheet(`<h2>Quick add</h2><div class="list">${items.map(i => i[2]
@@ -88,7 +96,9 @@ function openQuickAdd() {
     : `<button class="row" data-add="${i[0]}"><span class="icon">${icon(i[0])}</span>
       <span class="body"><span class="title">${esc(i[1])}</span></span>${icon('chevron', 'chev')}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:12px" data-close>Close</button>`, { label: 'Quick add' });
-  sheet.querySelector('[data-add="note"]').addEventListener('click', () => { close(); openNoteEditor(null); });
+  const go = { note: () => openNoteEditor(null), todo: () => openTaskEditor(null, { due_date: today() }),
+    calendar: () => openEventEditor(null, { start_date: today() }), bulb: () => openIdeaCapture() };
+  sheet.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { close(); go[b.dataset.add](); }));
 }
 
 // ---------------------------------------------------------------------------
@@ -121,9 +131,16 @@ function onStoreChange(s) {
   updateSyncBadge(s);
   if (!current?.view.live) return;
   const main = root.querySelector('#view');
-  if (document.querySelector('.scrim') || (document.activeElement && main.contains(document.activeElement) &&
-      /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
+  if (document.querySelector('.scrim')) return;
+  const active = document.activeElement;
+  let refocus = null;
+  if (active && main.contains(active) && /INPUT|TEXTAREA|SELECT/.test(active.tagName)) {
+    // Don't redraw under someone typing; an emptied quick-add box is fine, and keeps its focus.
+    if (active.tagName !== 'INPUT' || active.value || !active.id) return;
+    refocus = active.id;
+  }
   current.view.render(main, current.params);
+  if (refocus) document.getElementById(refocus)?.focus();
 }
 
 // ---------------------------------------------------------------------------
@@ -161,6 +178,8 @@ async function signOut() {
 }
 
 window.addEventListener('me:sign-out', signOut);
+// Changes saved inside a pop-up are drawn once it closes.
+window.addEventListener('me:sheet-closed', () => setTimeout(() => onStoreChange(store.getState()), 0));
 window.addEventListener('me:auth-lost', () => {
   if (!current) return;
   clearLocal(); store.resetState(); showSignIn();
