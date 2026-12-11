@@ -8,7 +8,8 @@ export const NOTIFY_DEFAULTS = {
   daily: { on: true, time: '07:30', skipEmpty: false },
   weekly: { on: false, day: 6, time: '18:00' },
   overdue: { on: true, afterMinutes: 60 },
-  allDayTime: '09:00'
+  allDayTime: '09:00',
+  food: { useSoonDays: 3, inMorning: true }
 };
 
 /** Your notification settings, with defaults filled in (mirrors the server). */
@@ -16,7 +17,7 @@ export function notifySettings() {
   const row = rows('Settings').find(s => s.key === 'notifications' && !s.member_id);
   const v = row?.value && typeof row.value === 'object' ? row.value : {};
   const out = structuredClone(NOTIFY_DEFAULTS);
-  ['daily', 'weekly', 'overdue'].forEach(k => Object.assign(out[k], v[k] || {}));
+  ['daily', 'weekly', 'overdue', 'food'].forEach(k => Object.assign(out[k], v[k] || {}));
   if (/^\d{2}:\d{2}$/.test(v.allDayTime || '')) out.allDayTime = v.allDayTime;
   return out;
 }

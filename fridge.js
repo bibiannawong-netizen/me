@@ -5,8 +5,8 @@ import { today, addDays, diffDays, friendlyDate } from './dates.js';
 import { parseIngredientLine, formatQty } from './ingredients.js';
 import { foodTabs, categoryOptions, unitDatalist, pref } from './foodutil.js';
 import { listItems } from './lists.js';
+import { useSoonDays, cookSomethingCard, bindCookSomething, rememberPlace } from './foodloop.js';
 
-export const USE_SOON_DAYS = 3;
 let filter = '';
 
 /** {label, cls, days} for an expiry date. */
@@ -16,12 +16,12 @@ export function expiryInfo(d) {
   if (n < 0) return { label: n === -1 ? 'Expired yesterday' : `Expired ${-n} days ago`, cls: 'exp-bad', days: n };
   if (n === 0) return { label: 'Use today', cls: 'exp-soon', days: n };
   if (n === 1) return { label: 'Use by tomorrow', cls: 'exp-soon', days: n };
-  if (n <= USE_SOON_DAYS) return { label: `Use within ${n} days`, cls: 'exp-soon', days: n };
+  if (n <= useSoonDays()) return { label: `Use within ${n} days`, cls: 'exp-soon', days: n };
   return { label: `Best before ${friendlyDate(d)}`, cls: 'exp-ok', days: n };
 }
 
 /** Items expiring within USE_SOON_DAYS (or already expired), soonest first. */
-export const useSoon = () => rows('PantryItems').filter(p => p.expiry_date && diffDays(p.expiry_date, today()) <= USE_SOON_DAYS)
+export const useSoon = () => rows('PantryItems').filter(p => p.expiry_date && diffDays(p.expiry_date, today()) <= useSoonDays())
   .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
 
 const places = () => listItems('StorageLocations').filter(l => !l.archived);
@@ -73,6 +73,7 @@ export const fridge = {
         ${pl.map(l => { const n = all.filter(p => p.location_id === l.id).length;
           return n ? `<button class="chip" data-f="${esc(l.id)}" aria-pressed="${filter === l.id}">${esc(l.name)} <span class="count">${n}</span></button>` : ''; }).join('')}
       </div>` : ''}
+      ${filter ? '' : cookSomethingCard(3)}
       ${groups.map(g => `<section class="gshop"><h3 class="gshop-head">${esc(g.label)} <span class="muted">${g.items.length}</span></h3>
         <div class="list">${g.items.slice().sort(sortP).map(pantryRow).join('')}</div></section>`).join('')}
       ${!all.length ? `<div class="card"><div class="empty"><div class="icon">🧊</div><div class="title">Nothing tracked yet</div>
@@ -90,11 +91,12 @@ export const fridge = {
       inp.value = '';
       try {
         const saved = await create('PantryItems', { name: p.name, quantity: p.quantity, unit: p.unit, note: p.note, location_id: place });
+        rememberPlace(saved.name, place);
         toast(`Added ${saved.name}`, { action: 'Add expiry date', onAction: () => openPantryEditor(saved.id) });
         main.querySelector('#p-qa-name')?.focus();
       } catch (err) { inp.value = text; toastError(err); }
     });
-    bindPantryRows(main);
+    bindPantryRows(main); bindCookSomething(main);
   }
 };
 
@@ -140,6 +142,7 @@ export function openPantryEditor(id, defaults = {}) {
       category_id: $('#pi-cat').value || null, expiry_date: $('#pi-exp').value || null, opened_on: $('#pi-open').value || null, note: $('#pi-note').value.trim() || null };
     busy(f.querySelector('[type=submit]'), async () => {
       try {
+        rememberPlace(rec.name, rec.location_id);
         if (p) await update('PantryItems', p.id, rec, { force: true });
         else { await create('PantryItems', rec); pref.set('lastPlace', rec.location_id || ''); }
         close(); toast(p ? 'Saved' : 'Added');

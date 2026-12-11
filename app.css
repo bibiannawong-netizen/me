@@ -481,3 +481,13 @@ a.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: n
   background: #fff; text-align: left; cursor: pointer; }
 .pick-row svg, .picked svg { width: 16px; height: 16px; color: var(--sage); }
 .picked { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--sage-l); border-radius: 10px; min-height: 48px; }
+
+/* ---------- Food loop (phase 5) ---------- */
+.plan-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 2px 10px; flex-wrap: wrap; }
+.putaway { flex-wrap: wrap; gap: 6px; }
+.putaway .check { flex: 1 1 100%; min-height: 32px; }
+.putaway-ctl { display: flex; gap: 6px; flex: 1 1 100%; padding-left: 30px; }
+.putaway-ctl .input { flex: 1; min-width: 0; }
+.useup { flex-wrap: wrap; gap: 8px; }
+.useup .body { flex: 1 1 100%; }
+.useup select.input { flex: 1; width: auto; }

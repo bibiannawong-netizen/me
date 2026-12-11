@@ -39,7 +39,8 @@ var NOTIFY_DEFAULTS = {
   daily: { on: true, time: '07:30', skipEmpty: false },
   weekly: { on: false, day: 6, time: '18:00' },          // day: Mon=0 … Sun=6
   overdue: { on: true, afterMinutes: 60 },
-  allDayTime: '09:00'
+  allDayTime: '09:00',
+  food: { useSoonDays: 3, inMorning: true }
 };
 
 // ---------------------------------------------------------------------------
@@ -124,13 +125,14 @@ function notifySettings_(settingsRows) {
   var row = (settingsRows || readAll_('Settings')).filter(function (s) { return s.key === NOTIFY_SETTINGS_KEY && !s.member_id; })[0];
   var v = (row && row.value && typeof row.value === 'object') ? row.value : {};
   var out = JSON.parse(JSON.stringify(NOTIFY_DEFAULTS));
-  ['daily', 'weekly', 'overdue'].forEach(function (k) {
+  ['daily', 'weekly', 'overdue', 'food'].forEach(function (k) {
     if (v[k] && typeof v[k] === 'object') Object.keys(v[k]).forEach(function (f) { out[k][f] = v[k][f]; });
   });
   if (/^\d{2}:\d{2}$/.test(v.allDayTime || '')) out.allDayTime = v.allDayTime;
   if (!/^\d{2}:\d{2}$/.test(out.daily.time)) out.daily.time = NOTIFY_DEFAULTS.daily.time;
   if (!/^\d{2}:\d{2}$/.test(out.weekly.time)) out.weekly.time = NOTIFY_DEFAULTS.weekly.time;
   out.weekly.day = Math.min(6, Math.max(0, Math.floor(Number(out.weekly.day)) || 0));
+  out.food.useSoonDays = Math.min(14, Math.max(1, Math.floor(Number(out.food.useSoonDays)) || 3));
   out.overdue.afterMinutes = Math.min(1440, Math.max(0, Math.floor(Number(out.overdue.afterMinutes)) || 0));
   return out;
 }
@@ -151,6 +153,7 @@ function notifyData_() {
   return {
     tasks: readAll_('Tasks'), events: readAll_('Events'), reminders: readAll_('Reminders'),
     ideas: readAll_('Ideas'), projects: readAll_('Projects'), members: readAll_('Members'),
+    pantry: readAll_('PantryItems'), places: readAll_('StorageLocations'),
     settings: notifySettings_(readAll_('Settings'))
   };
 }
@@ -396,7 +399,10 @@ function dailyMessage_(day, data, nowMs) {
     return (p.status || 'active') === 'active' && p.target_date && p.target_date <= addDaysYmd_(day, 7);
   });
   var jobError = props_().getProperty('LAST_NIGHTLY_ERROR');
-  var empty = !overdue.length && !dueToday.length && !evs.length && !ideas.length && !soonProjects.length && !jobError;
+  var useSoon = s.food.inMorning ? (data.pantry || []).filter(function (p) {
+    return p.expiry_date && p.expiry_date <= addDaysYmd_(day, s.food.useSoonDays);
+  }).sort(function (a, b) { return a.expiry_date.localeCompare(b.expiry_date); }) : [];
+  var empty = !overdue.length && !dueToday.length && !evs.length && !ideas.length && !soonProjects.length && !jobError && !useSoon.length;
   if (empty && s.daily.skipEmpty) return null;
 
   var p = parseYmd_(day);
@@ -421,6 +427,13 @@ function dailyMessage_(day, data, nowMs) {
   html += emailSection_('Due today', dueToday.map(function (t) {
     return emailRow_(t.title, [t.due_time, t.priority === 'high' ? 'High priority' : ''].filter(String).join(' · '));
   }));
+  var placeName = {};
+  (data.places || []).forEach(function (l) { placeName[l.id] = l.name; });
+  html += emailSection_('Food to use soon', useSoon.slice(0, 12).map(function (p) {
+    var n = Math.round((Date.parse(p.expiry_date + 'T00:00:00Z') - Date.parse(day + 'T00:00:00Z')) / 86400000);
+    var when = n < 0 ? (n === -1 ? 'expired yesterday' : 'expired ' + (-n) + ' days ago') : n === 0 ? 'use today' : n === 1 ? 'use by tomorrow' : 'use within ' + n + ' days';
+    return emailRow_(p.name, when + (placeName[p.location_id] ? ' · ' + placeName[p.location_id] : ''), n < 0 ? C_.blush : null);
+  }), C_.gold);
   html += emailSection_('Ideas to revisit', ideas.map(function (i) { return emailRow_(i.title, 'You asked to revisit this ' + friendlyYmd_(i.remind_on, day)); }), C_.gold);
   html += emailSection_('Projects due soon', soonProjects.map(function (pr) {
     var steps = data.tasks.filter(function (t) { return t.project_id === pr.id; });
@@ -433,6 +446,7 @@ function dailyMessage_(day, data, nowMs) {
   evs.forEach(function (o) { text.push('Event: ' + eventLabel_(o) + ' ' + o.ev.title); });
   dueToday.forEach(function (t) { text.push('Today: ' + (t.due_time ? t.due_time + ' ' : '') + t.title); });
   ideas.forEach(function (i) { text.push('Idea to revisit: ' + i.title); });
+  useSoon.forEach(function (p) { text.push('Use soon: ' + p.name + ' (' + p.expiry_date + ')'); });
   return { subject: subject, html: emailShell_(greetingFor_(data, nowMs), html, '#/home', 'Open ME'), text: textOf_(dateLabel, text) };
 }
 

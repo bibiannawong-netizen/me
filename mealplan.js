@@ -5,6 +5,7 @@ import { esc, icon, toast, toastError, openSheet, busy } from './ui.js';
 import { today, addDays, startOfWeek, friendlyDate, WEEKDAYS_LONG, weekday, MONTHS } from './dates.js';
 import { foodTabs } from './foodutil.js';
 import { listItems } from './lists.js';
+import { openNeeds, openUseUp } from './foodloop.js';
 
 let scrolledWeek = null;
 const activeSlots = () => listItems('MealSlots').filter(s => !s.archived);
@@ -40,7 +41,8 @@ export const plan = {
       ${!slots.length ? `<div class="card"><div class="empty"><div class="icon">🍽️</div><div class="title">Choose your meal slots</div>
         <p>Breakfast, lunch, dinner, or your own. Then plan meals into them.</p>
         <p style="margin-top:10px"><a class="btn primary" href="#/more/lists/meal-slots">Set up meal slots</a></p></div></div>` : `
-      <p class="muted" style="margin:0 2px 10px">${planned.length} meal${planned.length === 1 ? '' : 's'} planned this week.</p>
+      <div class="plan-bar"><span class="muted">${planned.length} meal${planned.length === 1 ? '' : 's'} planned this week</span>
+        <button class="btn sm-btn" data-needs>${icon('cart')} What do we need?</button></div>
       <div class="week">${days.map(d => {
         const ms = mealsOn(d);
         return `<section class="wday card ${d === t ? 'is-today' : ''} ${d < t ? 'is-past' : ''}">
@@ -62,6 +64,7 @@ export const plan = {
       const [date, slot_id] = b.dataset.add.split('|'); openMealEditor(null, { date, slot_id });
     }));
     main.querySelectorAll('[data-meal]').forEach(b => b.addEventListener('click', () => openMealEditor(b.dataset.meal)));
+    main.querySelector('[data-needs]')?.addEventListener('click', () => openNeeds(ws === startOfWeek(t) ? 'rest' : ws > t ? 'next' : 'rest'));
   }
 };
 
@@ -122,6 +125,7 @@ export function openMealEditor(id, defaults = {}) {
       try {
         if (m) await update('MealPlan', m.id, rec, { force: true }); else await create('MealPlan', rec);
         close(); toast(m ? 'Saved' : `Planned for ${friendlyDate(rec.date).toLowerCase()}`);
+        if (m && rec.cooked_at && rec.recipe_id) setTimeout(() => openUseUp(m.id), 250);
       } catch (ex) { $('#ml-err').textContent = ex.message; }
     });
   });

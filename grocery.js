@@ -5,6 +5,7 @@ import { esc, icon, toast, toastError, openSheet, busy } from './ui.js';
 import { parseIngredientLine, formatQty } from './ingredients.js';
 import { foodTabs, shops, shopLabel, shopOptions, categoryOptions, unitDatalist, suggestShop, pref } from './foodutil.js';
 import { listItems } from './lists.js';
+import { openPutAway } from './foodloop.js';
 
 let shopFilter = '';
 
@@ -83,7 +84,8 @@ export const grocery = {
         <p>Add items above, or from a recipe's ingredients.</p>
         ${shopList.length ? '' : '<p style="margin-top:8px"><a href="#/more/lists/supermarkets">Set up your supermarkets</a> to group the list by shop.</p>'}</div></div>` : ''}
       ${all.length && !left.length ? '<div class="card" style="margin-top:12px"><p class="muted">Everything is bought. 🎉</p></div>' : ''}
-      ${bought.length ? `<button class="btn block" style="margin-top:14px" data-clear>${icon('trash')} Clear ${bought.length} bought item${bought.length === 1 ? '' : 's'}</button>` : ''}
+      ${bought.length ? `<button class="btn primary block" style="margin-top:14px" data-putaway>${icon('fridge')} Put away ${bought.length} bought item${bought.length === 1 ? '' : 's'}</button>` : ''}
+      ${bought.length ? `<button class="btn block" style="margin-top:8px" data-clear>${icon('trash')} Clear ${bought.length} bought item${bought.length === 1 ? '' : 's'}</button>` : ''}
       ${unitDatalist('units-g')}`;
 
     main.querySelector('#g-mode').addEventListener('change', (e) => { pref.set('shoppingMode', e.target.checked); grocery.render(main); });
@@ -104,6 +106,7 @@ export const grocery = {
         main.querySelector('#g-qa-name')?.focus();
       } catch (err) { inp.value = text; toastError(err); }
     });
+    main.querySelector('[data-putaway]')?.addEventListener('click', openPutAway);
     main.querySelector('[data-clear]')?.addEventListener('click', (e) => busy(e.currentTarget, async () => {
       try {
         const ids = rows('GroceryItems').filter(g => g.purchased).map(g => g.id);

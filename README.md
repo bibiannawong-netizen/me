@@ -19,6 +19,7 @@ Your personal household app: to-dos, calendar, meals, grocery list, recipes, fri
 | `signin.js`, `home.js`, `placeholders.js`, `more.js` | One file per screen |
 | `reminders.js`, `notify.js` | Reminders on tasks and events; the Notifications screen |
 | `food.js`, `mealplan.js`, `grocery.js`, `recipes.js`, `fridge.js`, `foodutil.js` | The Food tab: Plan, Grocery, Recipes, Fridge |
+| `foodlogic.js`, `foodloop.js` | What do we need?, Put away, Use up after cooking, Cook something |
 | `ingredients.js` | Reads ingredient lines and pasted recipes (English and Chinese) |
 | `Schema.gs` | Every table and column (add-only) |
 | `Db.gs` | Reading and writing the Sheet |

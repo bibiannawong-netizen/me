@@ -13,6 +13,7 @@ import { useSoon, expiryInfo, bindPantryRows } from './fridge.js';
 import { shops, shopLabel } from './foodutil.js';
 import { listItems } from './lists.js';
 import { byId } from './store.js';
+import { cookSomethingCard, bindCookSomething } from './foodloop.js';
 
 export const home = {
   title: 'Home', tab: 'home', live: true,
@@ -77,7 +78,7 @@ export const home = {
 
       ${foodSection(d)}`;
 
-    bindTaskRows(main); bindEvents(main); bindNoteCards(main); bindPantryRows(main);
+    bindTaskRows(main); bindEvents(main); bindNoteCards(main); bindPantryRows(main); bindCookSomething(main);
     main.querySelectorAll('[data-meal]').forEach(b => b.addEventListener('click', () => openMealEditor(b.dataset.meal)));
     main.querySelectorAll('[data-meal-add]').forEach(b => b.addEventListener('click', () => openMealEditor(null, { date: d, slot_id: b.dataset.mealAdd })));
     main.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => openIdea(b.dataset.idea)));
@@ -137,5 +138,5 @@ function foodSection(d) {
     return `<div class="gitem"><a class="gmain" href="#/food/fridge"><span class="gname">${esc(p.name)}</span>
       <span class="gmeta"><span class="${e.cls}">${esc(e.label)}</span>${byId('StorageLocations', p.location_id) ? ' · ' + esc(byId('StorageLocations', p.location_id).name) : ''}</span></a>
       <button class="btn ghost sm-btn" data-pused="${esc(p.id)}" aria-label="Used up: ${esc(p.name)}">${icon('check')} Used</button></div>`;
-  }).join('')}</div>` : ''}`;
+  }).join('')}</div>${cookSomethingCard(2)}` : ''}`;
 }

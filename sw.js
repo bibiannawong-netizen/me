@@ -1,12 +1,12 @@
 // ME — service worker: keeps the app's own files on the device so it opens
 // instantly and works offline for viewing. Your data is never stored here.
 // Bump VERSION whenever any app file changes, so devices pick up the update.
-const VERSION = 'me-0.5.1';
+const VERSION = 'me-0.6.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './app.css',
   './main.js', './config.js', './session.js', './api.js', './store.js', './ui.js',
   './signin.js', './home.js', './placeholders.js', './more.js', './notes.js', './lists.js', './markdown.js',
-  './dates.js', './tasks.js', './projects.js', './ideas.js', './calendar.js', './reminders.js', './notify.js', './food.js', './foodutil.js', './ingredients.js', './grocery.js', './fridge.js', './recipes.js', './mealplan.js',
+  './dates.js', './tasks.js', './projects.js', './ideas.js', './calendar.js', './reminders.js', './notify.js', './food.js', './foodutil.js', './ingredients.js', './grocery.js', './fridge.js', './recipes.js', './mealplan.js', './foodlogic.js', './foodloop.js',
   './icon-192.png', './apple-touch-icon.png'
 ];
 const FONTS = 'me-fonts';

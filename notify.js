@@ -55,6 +55,12 @@ export const notifications = {
           </div>
         </div>
         <div class="card" style="margin-top:12px">
+          <label class="check"><input type="checkbox" id="n-food" ${s.food.inMorning ? 'checked' : ''}><span><strong>Food to use soon</strong><br>
+            <span class="muted">Listed in the morning email, and shown on Home and in Fridge</span></span></label>
+          <label class="inline" style="margin-left:30px">Use soon means within <select class="input sm" id="n-food-days">
+            ${[1, 2, 3, 4, 5, 7].map(n => `<option value="${n}" ${Number(s.food.useSoonDays) === n ? 'selected' : ''}>${n} day${n === 1 ? '' : 's'}</option>`).join('')}</select></label>
+        </div>
+        <div class="card" style="margin-top:12px">
           <label class="inline" style="justify-content:space-between"><span><strong style="color:var(--ink)">Time for date-only reminders</strong><br>
             <span class="muted">Used for tasks without a time and all-day events</span></span>
             <input class="input sm" type="time" id="n-allday" value="${esc(s.allDayTime)}"></label>
@@ -87,7 +93,8 @@ export const notifications = {
         daily: { on: $('#n-daily').checked, time: $('#n-daily-time').value || '07:30', skipEmpty: $('#n-daily-skip').checked },
         weekly: { on: $('#n-weekly').checked, day: Number($('#n-weekly-day').value), time: $('#n-weekly-time').value || '18:00' },
         overdue: { on: $('#n-overdue').checked, afterMinutes: Number($('#n-overdue-after').value) },
-        allDayTime: $('#n-allday').value || '09:00'
+        allDayTime: $('#n-allday').value || '09:00',
+        food: { inMorning: $('#n-food').checked, useSoonDays: Number($('#n-food-days').value) || 3 }
       };
       busy(f.querySelector('[type=submit]'), async () => {
         try { await api('settings.set', { key: 'notifications', value }); await sync(); toast('Notification settings saved'); loadLists(main); }
