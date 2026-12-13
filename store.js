@@ -6,6 +6,7 @@
 // changes made on your other devices every 30 seconds while the app is open.
 
 import { api, ApiError } from './api.js';
+import { APP_VERSION } from './config.js';
 
 const CACHE_KEY = 'me.cache.v1';
 const POLL_MS = 30000;
@@ -54,6 +55,9 @@ export function loadCache() {
     if (!raw) return false;
     const c = JSON.parse(raw);
     state.me = c.me; state.serverTime = c.serverTime; state.lastSyncAt = c.lastSyncAt; state.sessionId = c.sessionId;
+    // After an app update, show the saved copy at once but fetch everything fresh on the first sync,
+    // so a copy saved by an older version can never stay out of date.
+    if (c.appVersion !== APP_VERSION) state.serverTime = null;
     state.tables = {};
     Object.entries(c.tables || {}).forEach(([t, list]) => { state.tables[t] = new Map(list.map(r => [r.id, r])); });
     reapplyOutbox();
@@ -68,7 +72,7 @@ function saveCache() {
     try {
       const tables = {};
       Object.entries(state.tables).forEach(([t, m]) => { tables[t] = [...m.values()].filter(r => !r._pending); });
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ me: state.me, serverTime: state.serverTime,
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ appVersion: APP_VERSION, me: state.me, serverTime: state.serverTime,
         lastSyncAt: state.lastSyncAt, sessionId: state.sessionId, tables }));
     } catch { /* storage full or unavailable: the app still works, it just opens a little slower */ }
   }, 250);
