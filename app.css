@@ -502,3 +502,17 @@ a.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: n
 a.chip[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--cream); }
 a.chip[aria-current="page"] .count { background: rgba(253, 250, 245, 0.18); color: var(--cream); }
 h1.logo { font-weight: inherit; }
+
+/* Meal slots as full-width rows: "Lunch · What to eat?" */
+.wslot-row { display: flex; width: 100%; align-items: center; gap: 10px; min-height: var(--tap); padding: 8px 4px; text-align: left;
+  background: none; border: 0; border-top: 1px dashed var(--line); font: inherit; color: var(--ink); cursor: pointer; border-radius: 0; }
+.wday-h + .wslot-row, .card-head + .wslot-row { border-top: 0; }
+.wslot-row:hover, .wslot-row:active { background: var(--warm); }
+.wslot-row:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; border-radius: 8px; }
+.wslot-row .wslot-name { padding-top: 0; }
+.wslot-what { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.wslot-what svg { width: 14px; height: 14px; flex: none; color: var(--ink3); }
+.wslot-row.has-meal .wslot-what { font-weight: 500; }
+.wslot-row.is-cooked .wslot-what { color: var(--ink3); }
+.wslot-plus { width: 16px; height: 16px; color: var(--ink3); flex: none; }
+.plan-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

@@ -8,7 +8,7 @@ import { taskRow, bindTaskRows, isOpen, sortTasks } from './tasks.js';
 import { eventsBetween, eventLine, bindEvents } from './calendar.js';
 import { ideasToRevisit, openIdea } from './ideas.js';
 import { projectCard } from './projects.js';
-import { mealsOn, mealTitle, openMealEditor } from './mealplan.js';
+import { mealsOn, slotRows, bindSlotRows } from './mealplan.js';
 import { useSoon, expiryInfo, bindPantryRows } from './fridge.js';
 import { shops, shopLabel } from './foodutil.js';
 import { listItems } from './lists.js';
@@ -79,8 +79,7 @@ export const home = {
       ${foodSection(d)}`;
 
     bindTaskRows(main); bindEvents(main); bindNoteCards(main); bindPantryRows(main); bindCookSomething(main);
-    main.querySelectorAll('[data-meal]').forEach(b => b.addEventListener('click', () => openMealEditor(b.dataset.meal)));
-    main.querySelectorAll('[data-meal-add]').forEach(b => b.addEventListener('click', () => openMealEditor(null, { date: d, slot_id: b.dataset.mealAdd })));
+    const mealCard = main.querySelector('[data-meals-today]'); if (mealCard) bindSlotRows(mealCard);
     main.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => openIdea(b.dataset.idea)));
     const qa = main.querySelector('#h-qa');
     qa.addEventListener('submit', async (e) => {
@@ -118,14 +117,10 @@ function foodSection(d) {
     .map(([id, label]) => [label, left.filter(g => id ? g.supermarket_id === id : !g.supermarket_id || !byId('Supermarkets', g.supermarket_id)).length])
     .filter(([, n]) => n);
   return `<div class="grid two" style="margin-top:12px">
-    <section class="card">
+    <section class="card" data-meals-today>
       <div class="card-head"><h3 aria-level="2">${icon('food')} Today's meals</h3><a class="link" href="#/food/plan">Meal plan</a></div>
-      ${slots.length ? slots.map(s => {
-        const here = meals.filter(m => m.slot_id === s.id);
-        return `<div class="wslot"><span class="wslot-name">${esc(s.name)}</span><span class="wslot-meals">${here.map(m =>
-          `<button class="meal ${m.cooked_at ? 'is-cooked' : ''}" data-meal="${esc(m.id)}"><span>${esc(mealTitle(m))}</span></button>`).join('')}
-          ${here.length ? '' : `<button class="meal add" data-meal-add="${esc(s.id)}" aria-label="Plan ${esc(s.name)}">${icon('plus')}</button>`}</span></div>`;
-      }).join('') : '<p class="muted"><a href="#/more/lists/meal-slots">Set up meal slots</a> to plan meals.</p>'}
+      ${slots.length ? slotRows(d, slots, meals)
+        : '<p class="muted"><a href="#/more/lists/meal-slots">Set up meal slots</a> to plan meals.</p>'}
     </section>
     <section class="card">
       <div class="card-head"><h3 aria-level="2">${icon('cart')} Shopping</h3><a class="link" href="#/food/grocery">Grocery list</a></div>
