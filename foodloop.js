@@ -11,6 +11,19 @@ import { notifySettings } from './reminders.js';
 
 export const useSoonDays = () => Math.max(1, Number(notifySettings().food?.useSoonDays) || 3);
 const places = () => listItems('StorageLocations').filter(l => !l.archived);
+/** Puts used-up staples back on the grocery list (skipping ones already there). Returns the new grocery items. */
+export async function restockStaples(items) {
+  const open = new Set(rows('GroceryItems').filter(g => !g.purchased).map(g => normName(g.name)));
+  const add = [];
+  for (const p of items) {
+    if (!p?.staple || open.has(normName(p.name))) continue;
+    open.add(normName(p.name));
+    add.push({ name: p.name, quantity: p.quantity ?? null, unit: p.unit || null, supermarket_id: suggestShop(p.name) || null,
+      purchased: false, source_type: 'pantry', source_id: p.id });
+  }
+  return add.length ? createMany('GroceryItems', add) : [];
+}
+
 export function rememberPlace(name, placeId) {
   if (!name || !placeId) return;
   const m = pref.get('placeFor', {}); m[normName(name)] = placeId; pref.set('placeFor', m);
@@ -93,8 +106,14 @@ export function openPutAway() {
   sheet.querySelector('[data-go]').addEventListener('click', (e) => busy(e.currentTarget, async () => {
     try {
       const keep = items.filter(x => x.on);
-      const made = keep.length ? await createMany('PantryItems', keep.map(x => ({ name: x.g.name, quantity: x.g.quantity, unit: x.g.unit,
-        location_id: x.place || null, expiry_date: x.expiry || null, note: x.g.note && !/^for /.test(x.g.note) ? x.g.note : null }))) : [];
+      const spotFor = pref.get('spotFor', {});
+      const made = keep.length ? await createMany('PantryItems', keep.map(x => {
+        const spots = byId('StorageLocations', x.place)?.spots || [];
+        const spot = spotFor[normName(x.g.name)];
+        return { name: x.g.name, quantity: x.g.quantity, unit: x.g.unit, location_id: x.place || null, expiry_date: x.expiry || null,
+          spot: spot && spots.includes(spot) ? spot : null, added_on: today(), staple: x.g.source_type === 'pantry',
+          note: x.g.note && !/^for /.test(x.g.note) ? x.g.note : null };
+      })) : [];
       keep.forEach(x => rememberPlace(x.g.name, x.place));
       const undoList = await removeMany('GroceryItems', items.map(x => x.g.id));
       close();
@@ -141,9 +160,10 @@ export function openUseUp(mealId) {
       const before = less.map(s => [s.pantry.id, s.pantry.quantity]);
       for (const s of less) await update('PantryItems', s.pantry.id, { quantity: s.newQty }, { force: true });
       const undoGone = gone.length ? await removeMany('PantryItems', gone.map(s => s.pantry.id)) : null;
+      const restocked = await restockStaples(gone.map(s => s.pantry));
       close();
-      toast(`Fridge updated: ${gone.length} used up, ${less.length} reduced`, { action: 'Undo', onAction: async () => {
-        try { await undoGone?.(); for (const [id, q] of before) await update('PantryItems', id, { quantity: q }, { force: true }); } catch (ex) { toastError(ex); }
+      toast(`Fridge updated: ${gone.length} used up, ${less.length} reduced${restocked.length ? `, ${restocked.length} staple${restocked.length === 1 ? '' : 's'} added to grocery` : ''}`, { action: 'Undo', onAction: async () => {
+        try { await undoGone?.(); if (restocked.length) await removeMany('GroceryItems', restocked.map(g => g.id)); for (const [id, q] of before) await update('PantryItems', id, { quantity: q }, { force: true }); } catch (ex) { toastError(ex); }
       } });
     } catch (ex) { toastError(ex); }
   }));

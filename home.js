@@ -9,7 +9,7 @@ import { eventsBetween, eventLine, bindEvents } from './calendar.js';
 import { ideasToRevisit, openIdea } from './ideas.js';
 import { projectCard } from './projects.js';
 import { mealsOn, slotRows, bindSlotRows } from './mealplan.js';
-import { useSoon, expiryInfo, bindPantryRows } from './fridge.js';
+import { useSoon, expiryInfo, bindPantryRows, openPantryEditor } from './fridge.js';
 import { shops, shopLabel } from './foodutil.js';
 import { listItems } from './lists.js';
 import { byId } from './store.js';
@@ -42,6 +42,10 @@ export const home = {
       <div class="greeting">
         <div class="hello">${greetingWord()}${name} <span style="color:var(--gold)">${esc(m?.emoji || '✦')}</span></div>
         <div class="date">${esc(longDate())} · ${summary.join(' · ')}</div>
+      </div>
+      <div class="fridge-strip">
+        <button class="btn primary" data-home-putin>${icon('fridge')} Put food in</button>
+        <a class="btn" href="#/food/fridge">What's in the fridge <span class="count">${rows('PantryItems').length}</span></a>
       </div>
 
       <section class="card today-card">
@@ -78,6 +82,7 @@ export const home = {
 
       ${foodSection(d)}`;
 
+    main.querySelector('[data-home-putin]')?.addEventListener('click', () => openPantryEditor(null));
     bindTaskRows(main); bindEvents(main); bindNoteCards(main); bindPantryRows(main); bindCookSomething(main);
     const mealCard = main.querySelector('[data-meals-today]'); if (mealCard) bindSlotRows(mealCard);
     main.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => openIdea(b.dataset.idea)));
@@ -131,7 +136,7 @@ function foodSection(d) {
   ${soon.length ? `<div class="section-title">Use soon</div><div class="list">${soon.map(p => {
     const e = expiryInfo(p.expiry_date);
     return `<div class="gitem"><a class="gmain" href="#/food/fridge"><span class="gname">${esc(p.name)}</span>
-      <span class="gmeta"><span class="${e.cls}">${esc(e.label)}</span>${byId('StorageLocations', p.location_id) ? ' · ' + esc(byId('StorageLocations', p.location_id).name) : ''}</span></a>
+      <span class="gmeta"><span class="${e.cls}">${esc(e.label)}</span>${byId('StorageLocations', p.location_id) ? ' · ' + esc([byId('StorageLocations', p.location_id).name, p.spot].filter(Boolean).join(', ')) : ''}</span></a>
       <button class="btn ghost sm-btn" data-pused="${esc(p.id)}" aria-label="Used up: ${esc(p.name)}">${icon('check')} Used</button></div>`;
   }).join('')}</div>${cookSomethingCard(2)}` : ''}`;
 }

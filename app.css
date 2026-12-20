@@ -516,3 +516,21 @@ h1.logo { font-weight: inherit; }
 .wslot-row.is-cooked .wslot-what { color: var(--ink3); }
 .wslot-plus { width: 16px; height: 16px; color: var(--ink3); flex: none; }
 .plan-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Fridge map (v0.8) */
+.fridge-strip { display: flex; gap: 8px; margin: 0 0 12px; }
+.fridge-strip .btn { flex: 1; min-height: 52px; font-size: 16px; }
+.fridge-strip .count { margin-left: 4px; }
+.fridge-add { min-height: 52px; font-size: 16px; margin-bottom: 12px; }
+.fmap { margin-top: 12px; padding: 14px 14px 6px; }
+.fmap-h { font-size: 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; margin: 0 0 6px; }
+.fmap-h .muted { font-weight: 400; font-size: 13px; }
+.fspot { margin-bottom: 8px; }
+.fspot-h { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink2); padding: 8px 2px 4px; border-top: 1px dashed var(--line); }
+.fspot:first-of-type .fspot-h { border-top: 0; }
+.list.flat { border: 0; box-shadow: none; border-radius: 0; background: transparent; }
+.gname .badge { background: var(--gold-l); color: #7A5A06; margin-left: 4px; vertical-align: 1px; }
+.used-opts { display: flex; flex-direction: column; gap: 8px; }
+.used-some { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.used-some label { font-weight: 600; margin-right: auto; }
+.used-some .input { width: 90px; }

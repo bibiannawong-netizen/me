@@ -32,6 +32,12 @@ Your personal household app: to-dos, calendar, meals, grocery list, recipes, fri
 | `Setup.gs` | Setup, migrations, nightly backup |
 | `Code.gs` | Web app entry point and routes |
 
+## ME Fridge (second home-screen icon)
+
+`fridge.html` is the same app with its own name, icon (`fridge-*.png`) and manifest (`fridge.webmanifest`), and it opens straight on the fridge. On iPhone: open `…/me/fridge.html` in Safari → Share → Add to Home Screen. An iPhone keeps each home-screen app's sign-in separate, so sign in once inside ME Fridge.
+
+Fridge items record which drawer or shelf they're in (`spot`, chosen from the storage place's `spots` list in More → Lists → Storage places), the day they went in (`added_on`) and whether they're a `staple` (when it's all gone, it goes back on the grocery list). Use-by suggestions come from `suggestUseBy` in `foodlogic.js`.
+
 ## Rules this code follows
 
 - The Google Sheet is the only source of truth. The device keeps a cached copy so the app opens instantly.

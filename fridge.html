@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <!-- ME Fridge: the same app, opening straight on the fridge. -->
+  <script>if (!location.hash || location.hash === '#/' || location.hash === '#/home') history.replaceState(null, '', location.pathname + location.search + '#/food/fridge');</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ME Fridge</title>
+  <meta name="description" content="ME — your household, all in one place.">
+  <meta name="theme-color" content="#FDFAF5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ME Fridge">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="fridge.webmanifest">
+  <link rel="icon" href="fridge-icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="fridge-apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fonts load without holding up the first screen; system fonts show until they arrive. -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="app.css">
+  <link rel="modulepreload" href="main.js">
+  <link rel="modulepreload" href="config.js">
+  <link rel="modulepreload" href="session.js">
+  <link rel="modulepreload" href="api.js">
+  <link rel="modulepreload" href="store.js">
+  <link rel="modulepreload" href="ui.js">
+  <link rel="modulepreload" href="signin.js">
+  <link rel="modulepreload" href="home.js">
+  <link rel="modulepreload" href="more.js">
+  <link rel="modulepreload" href="notes.js">
+  <link rel="modulepreload" href="lists.js">
+  <link rel="modulepreload" href="markdown.js">
+  <link rel="modulepreload" href="dates.js">
+  <link rel="modulepreload" href="tasks.js">
+  <link rel="modulepreload" href="projects.js">
+  <link rel="modulepreload" href="ideas.js">
+  <link rel="modulepreload" href="calendar.js">
+  <link rel="modulepreload" href="reminders.js">
+  <link rel="modulepreload" href="notify.js">
+  <link rel="modulepreload" href="food.js">
+  <link rel="modulepreload" href="foodutil.js">
+  <link rel="modulepreload" href="ingredients.js">
+  <link rel="modulepreload" href="grocery.js">
+  <link rel="modulepreload" href="fridge.js">
+  <link rel="modulepreload" href="recipes.js">
+  <link rel="modulepreload" href="mealplan.js">
+  <link rel="modulepreload" href="foodlogic.js">
+  <link rel="modulepreload" href="foodloop.js">
+  <link rel="modulepreload" href="backups.js">
+</head>
+<body>
+  <div id="app">
+    <div class="signin"><div class="panel"><div class="logo">ME <span>✦</span></div><p class="tagline">Opening…</p></div></div>
+  </div>
+  <noscript><p style="padding:24px">ME needs JavaScript switched on.</p></noscript>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

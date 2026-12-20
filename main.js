@@ -125,7 +125,8 @@ async function route() {
   if (!match) { location.replace('#/home'); return; }
   current = match;
   const { view } = match;
-  document.title = view.title === 'Home' ? 'ME' : `${view.title} · ME`;
+  const appName = /fridge\.html$/.test(location.pathname) ? 'ME Fridge' : 'ME';
+  document.title = view.title === 'Home' ? appName : (appName === 'ME Fridge' && view.tab === 'food' ? appName : `${view.title} · ${appName}`);
   root.querySelector('#page-title').textContent = view.title;
   const back = root.querySelector('.back');
   back.hidden = !view.back;

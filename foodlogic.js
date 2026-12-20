@@ -161,3 +161,38 @@ export function rankRecipes({ recipes, ingredients, pantry }, today, soonDays = 
     return { recipe: r, soon, have, missing, total: ings.length, score };
   }).filter(Boolean).sort((a, b) => b.score - a.score || a.missing.length - b.missing.length || a.recipe.title.localeCompare(b.recipe.title));
 }
+
+// ---------------------------------------------------------------------------
+// 5. Suggested use-by date when you put something away
+// ---------------------------------------------------------------------------
+// Rough, cautious UK-style guidance for opened or fresh food kept cold. Always
+// overridden by the date on the pack.
+const SHELF_LIFE = [
+  [/\beggs?\b|蛋/i, 21, 'eggs: 3 weeks'],
+  [/spring onion|scallion|leek/i, 7, 'spring onions: a week'],
+  [/leftover|cooked|takeaway|剩|餸|飯盒/i, 3, 'leftovers: 3 days'],
+  [/chicken|turkey|duck|poultry|mince|minced|fish|salmon|cod|prawn|shrimp|seafood|squid|mussel|雞|鴨|魚|蝦|海鮮|肉碎|免治/i, 2, 'raw meat or fish: 2 days'],
+  [/beef|pork|lamb|steak|sausage|bacon|ham|chop|牛|豬|羊|煙肉|腸/i, 3, 'meat: 3 days'],
+  [/milk|cream|奶(?!酪)/i, 5, 'milk: 5 days once opened'],
+  [/yogh?urt|乳酪/i, 7, 'yoghurt: 7 days'],
+  [/cheddar|parmesan|hard cheese|gouda|emmental/i, 21, 'hard cheese: 3 weeks'],
+  [/cheese|mozzarella|feta|brie|ricotta|halloumi|芝士|起司/i, 7, 'soft cheese: 1 week'],
+  [/butter|牛油/i, 30, 'butter: a month'],
+  [/tofu|豆腐/i, 4, 'tofu: 4 days'],
+  [/salad|lettuce|spinach|rocket|herb|coriander|parsley|basil|mint|beansprout|choi|bok|菜|芫荽|香菜|蔥|葱|芽/i, 4, 'leafy greens: 4 days'],
+  [/berr|strawberr|raspberr|blueberr|grape|士多啤梨|莓|提子/i, 4, 'berries: 4 days'],
+  [/bread|bun|roll|麵包|包/i, 4, 'bread: 4 days'],
+  [/mushroom|菇|菌/i, 5, 'mushrooms: 5 days'],
+  [/juice|汁/i, 5, 'juice: 5 days once opened'],
+  [/sauce|ketchup|mayo|jam|pesto|dressing|醬|酱|豉油/i, 30, 'opened sauce: a month'],
+  [/apple|orange|lemon|lime|pear|citrus|蘋果|橙|檸檬|梨/i, 14, 'fruit: 2 weeks'],
+  [/carrot|pepper|courgette|broccoli|cabbage|cucumber|tomato|veg|椒|蘿蔔|西蘭花|椰菜|青瓜|番茄/i, 7, 'vegetables: a week']
+];
+
+/** {days, why} for a sensible use-by, or null when there's no good guess. */
+export function suggestUseBy(name, placeName = '') {
+  if (/freez|急凍|冰格/i.test(placeName)) return { days: 90, why: 'frozen: about 3 months' };
+  if (/cupboard|pantry|shelf|larder|櫃|柜/i.test(placeName)) return null;
+  const hit = SHELF_LIFE.find(([re]) => re.test(name || ''));
+  return hit ? { days: hit[1], why: hit[2] } : null;
+}

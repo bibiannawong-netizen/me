@@ -1,0 +1,24 @@
+{
+  "name": "ME Fridge",
+  "short_name": "ME Fridge",
+  "description": "What's in your fridge, and what to use soon.",
+  "start_url": "./fridge.html#/food/fridge",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDFAF5",
+  "theme_color": "#FDFAF5",
+  "icons": [
+    {
+      "src": "fridge-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "fridge-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "id": "./fridge.html"
+}

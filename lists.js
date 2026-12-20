@@ -43,7 +43,7 @@ const LISTS = {
   storage: {
     table: 'StorageLocations', title: 'Storage places', one: 'storage place', icon: 'fridge',
     intro: 'Where food is kept, for your fridge and pantry list.',
-    usedBy: 'fridge and pantry items',
+    usedBy: 'fridge and pantry items', spots: true,
     starters: [['Fridge', 1], ['Freezer', 1], ['Cupboard', 1], ['Spice rack', 0], ['Fruit bowl', 0]]
       .map(([name, on]) => ({ name, on: !!on }))
   }
@@ -130,6 +130,7 @@ function starterRecord(cfg, s, order, scope) {
   if (cfg.emoji) r.emoji = s.emoji;
   if (cfg.time && s.default_time) r.default_time = s.default_time;
   if (cfg.scoped) { r.scope = scope; r.colour = COLOURS[order % COLOURS.length]; }
+  if (cfg.spots) { const sp = defaultSpots(s.name); if (sp.length) r.spots = sp; }
   return r;
 }
 
@@ -149,6 +150,14 @@ function starterCard(cfg, scope) {
 // ---------------------------------------------------------------------------
 // Add / edit / delete
 // ---------------------------------------------------------------------------
+const f0name = (item) => item?.name || '';
+/** Sensible starting drawers for a storage place. */
+export function defaultSpots(name) {
+  if (/freez|急凍|冰格/i.test(name)) return ['Top drawer', 'Middle drawer', 'Bottom drawer'];
+  if (/fridge|雪櫃|冰箱/i.test(name)) return ['Top shelf', 'Middle shelf', 'Bottom shelf', 'Veg drawer', 'Door'];
+  return [];
+}
+
 function openEditor(cfg, item, scope) {
   const isNew = !item;
   let colour = item?.colour || COLOURS[listItems(cfg.table, scope).length % COLOURS.length];
@@ -161,6 +170,9 @@ function openEditor(cfg, item, scope) {
         <input class="input" id="i-emoji" maxlength="4" value="${esc(item?.emoji || '')}" style="width:96px;text-align:center;font-size:22px"></div>` : ''}
       ${cfg.time ? `<div class="field"><label for="i-time">Usual time (optional)</label>
         <input class="input" id="i-time" type="time" value="${esc(item?.default_time || '')}" style="width:160px"></div>` : ''}
+      ${cfg.spots ? `<div class="field"><label for="i-spots">Drawers and shelves <span class="muted">(one per line, top to bottom)</span></label>
+        <textarea class="input" id="i-spots" rows="5" placeholder="Top shelf&#10;Middle shelf&#10;Bottom shelf&#10;Veg drawer&#10;Door">${esc((Array.isArray(item?.spots) ? item.spots : (item ? [] : defaultSpots(f0name(item)))).join('\n'))}</textarea>
+        <p class="hint">When you put food in, you tap one of these. Leave empty if you don't need them.</p></div>` : ''}
       ${cfg.colour ? `<div class="field"><label>Colour</label><div class="swatches">${COLOURS.map(c =>
         `<button type="button" class="swatch" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c === colour}"></button>`).join('')}</div></div>` : ''}
       <div class="error-text" id="i-err" role="alert"></div>
@@ -185,6 +197,7 @@ function openEditor(cfg, item, scope) {
     if (cfg.emoji) rec.emoji = f.querySelector('#i-emoji').value.trim();
     if (cfg.time) rec.default_time = f.querySelector('#i-time').value || null;
     if (cfg.colour) rec.colour = colour;
+    if (cfg.spots) rec.spots = [...new Set(f.querySelector('#i-spots').value.split('\n').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
     busy(f.querySelector('[type=submit]'), async () => {
       try {
         if (isNew) {
@@ -204,6 +217,11 @@ function openEditor(cfg, item, scope) {
     });
   });
   sheet.querySelector('[data-del]')?.addEventListener('click', () => { close(); askDelete(cfg, item, scope); });
+  if (cfg.spots && isNew) {
+    const ta = f.querySelector('#i-spots'); let touched = false;
+    ta.addEventListener('input', () => { touched = true; });
+    f.querySelector('#i-name').addEventListener('input', (e) => { if (!touched) ta.value = defaultSpots(e.target.value).join('\n'); });
+  }
 }
 
 /** Deletes a list item, asking where related items should go if any use it. */
