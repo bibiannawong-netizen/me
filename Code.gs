@@ -6,7 +6,7 @@
  * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
  */
 
-var APP_VERSION = '0.7.0';
+var APP_VERSION = '0.8.0';
 
 /**
  * action name -> { fn, auth } . auth:false actions work without a session.

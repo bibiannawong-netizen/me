@@ -10,7 +10,7 @@
  *    time (HH:mm, Europe/London), ts (UTC ISO timestamp).
  */
 
-var SCHEMA_VERSION = 2;
+var SCHEMA_VERSION = 3;
 
 /** Columns every user-data table carries, first and in this order. */
 var COMMON_COLUMNS = [
@@ -85,11 +85,13 @@ var TABLES = {
     ['servings', 'num'], ['notes', 'str'], ['cooked_at', 'ts']
   ]},
   StorageLocations: { user: true, cols: [
-    ['name', 'str'], ['sort_order', 'num'], ['archived', 'bool']
+    ['name', 'str'], ['sort_order', 'num'], ['archived', 'bool'],
+    ['spots', 'json']                           // added in schema v3: drawers and shelves
   ]},
   PantryItems: { user: true, cols: [
     ['name', 'str'], ['quantity', 'num'], ['unit', 'str'], ['location_id', 'str'],
-    ['category_id', 'str'], ['expiry_date', 'date'], ['opened_on', 'date'], ['note', 'str']
+    ['category_id', 'str'], ['expiry_date', 'date'], ['opened_on', 'date'], ['note', 'str'],
+    ['spot', 'str'], ['added_on', 'date'], ['staple', 'bool']   // added in schema v3
   ]},
   Notes: { user: true, cols: [
     ['title', 'str'], ['body', 'str'], ['image_url', 'str'], ['category_id', 'str'], ['pinned', 'bool']
