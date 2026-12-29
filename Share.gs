@@ -105,7 +105,7 @@ function shareAdd_(req) {
   var name = d.title ? ': ' + d.title.slice(0, 60) : '';
   if (d.found) return 'Saved to ME' + name + ' (' + d.ingredients.length + ' ingredients). Open ME to check it.';
   if (words) return 'Saved to ME' + name + '. Open ME to check what it read.';
-  return 'Saved the link to ME, but the post didn\'t show its recipe. Copy the caption and paste it in ME.';
+  return 'Saved the link to ME' + name + ', but the post didn\'t show its recipe. Copy the caption and paste it in ME.';
 }
 
 /** More than a one-line "look at this post" message? */
@@ -170,17 +170,23 @@ function readLink_(url) {
 }
 
 function postResult_(url, title, image, text) {
-  text = String(text || '').trim().slice(0, MAX_TEXT) || null;
+  text = String(text || '').trim().slice(0, MAX_TEXT - 100) || null;
+  // Never let a shortened caption pass for the whole recipe.
+  if (text && text.length > 100 && /(\.\.\.|…)$/.test(text)) text = text.replace(/\n[^\n]*$/, '') + '\n\n⚠️ The post was cut off here. Open the link for the rest.';
   return { url: url.split('?')[0].length > 12 && !/youtube\.com\/watch|facebook\.com|fb\.watch|xiaohongshu|rednote/.test(url) ? url.split('?')[0] : url.slice(0, 2000),
     found: false, title: title ? String(title).trim().slice(0, 200) : null,
     image_url: /^https:\/\/[^\s"'<>]+$/.test(image || '') ? image : null,
     servings: null, total_minutes: null, cuisine: null, tags: [], ingredients: [], method_notes: null, text: text };
 }
 
-/** TikTok's own public "embed this video" service gives the full caption. */
+/** The caption is in the public video page. */
 function readTikTok_(url) {
-  var d = JSON.parse(fetchPage_('https://www.tiktok.com/oembed?url=' + encodeURIComponent(url.split('?')[0])));
-  return postResult_(url, null, null, d.title);   // TikTok's picture links expire, so none is kept
+  var html = fetchPage_(url.split('?')[0]);
+  var text = metaText_(html, 'og:description') || '';
+  var id = (/\/(?:video|photo)\/(\d+)/.exec(url) || [])[1];
+  var m = id && new RegExp('"id":"' + id + '","desc":("(?:[^"\\\\]|\\\\.)*")').exec(html);   // same words, sometimes with line breaks
+  var full = m && jsonString_(m[1]);
+  return postResult_(url, null, null, full && full.length >= text.length ? full : text);   // TikTok's picture links expire, so none is kept
 }
 
 /** Instagram's public embed page shows the caption of public posts. */
@@ -212,14 +218,18 @@ function instagramCaption_(html) {
   return q ? q[1] : null;
 }
 
+/** YouTube often hides descriptions from servers. ME then keeps the title and picture, and asks for the description. */
 function readYouTube_(url) {
   var id = (/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/.exec(url) || [])[1];
   if (!id) return postResult_(url, null, null, null);
-  var clean = 'https://www.youtube.com/watch?v=' + id;
-  var html = fetchPage_(clean + '&hl=en');
-  var m = /"shortDescription":("(?:[^"\\]|\\.)*")/.exec(html);
-  var title = metaText_(html, 'og:title') || metaText_(html, 'title');
-  return postResult_(clean, title, 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', m ? jsonString_(m[1]) : null);
+  var clean = 'https://www.youtube.com/watch?v=' + id, title = null, text = null;
+  try { title = JSON.parse(fetchPage_('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(clean))).title; } catch (e) { /* private or removed */ }
+  try {
+    var html = fetchPage_(clean + '&hl=en');
+    var m = /"shortDescription":("(?:[^"\\]|\\.)*")/.exec(html) || /"attributedDescription(?:BodyText)?":\{"content":("(?:[^"\\]|\\.)*")/.exec(html);
+    text = m ? jsonString_(m[1]) : null;
+  } catch (e2) { /* keep the title */ }
+  return postResult_(clean, title && title.replace(/(\s*#[^\s#]+)+\s*$/, ''), 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', text);
 }
 
 /** Xiaohongshu, Pinterest, Facebook, Threads: whatever the public page shows. */
@@ -241,9 +251,29 @@ function readPost_(html, url, host) {
     if (text) text = text.replace(/\[话题\]#?/g, ' ');
     if (title) title = title.replace(/\s*-\s*(小红书|小紅書|rednote).*$/i, '');
   }
+  if (/facebook\.com|fb\./.test(host)) text = facebookText_(html, text);
   // A "log in to continue" page is not a recipe.
   if (/^(log ?in|log into|sign up|facebook|threads|小红书)/i.test(title || '') || /^(log ?in|see posts, photos)/i.test(text || '')) return postResult_(url, null, null, null);
   return postResult_(url, /pinterest|xiaohongshu|rednote/.test(host) ? title : null, metaText_(html, 'og:image'), text);
+}
+
+/**
+ * Facebook's short description stops after about 200 characters. The whole post is
+ * further down the page, next to other people's posts, so only one that starts
+ * with the same words is used.
+ */
+function facebookText_(html, short) {
+  var squash = function (s) { return String(s || '').replace(/[\s\u200b]+/g, ''); };
+  var start = short ? squash(short.replace(/(\.\.\.|…)\s*$/, '')).slice(0, 60) : null;
+  var re = /("color_ranges":\[\],)?"text":("(?:[^"\\]|\\.)*")/g, m, best = short, seen = {};
+  while ((m = re.exec(html))) {
+    var s = jsonString_(m[2]);
+    if (!s) continue;
+    if (start) { if (s.length > best.length && squash(s).indexOf(start) === 0) best = s; continue; }
+    // Photo pages have no short description, but carry their own post twice.
+    if (m[1] && s.length > 60) { if (seen[s]) return s; seen[s] = 1; }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------------------
