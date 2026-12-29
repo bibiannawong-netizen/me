@@ -3,9 +3,10 @@
  * Recipes (import from a link, save with ingredients in one step) and bulk
  * delete/restore used by the grocery list.
  *
- *  recipes.import  {url}  -> {title, url, image_url, servings, total_minutes, cuisine, tags, ingredients:[text], method_notes, found}
+ *  recipes.import  {url}  -> {title, url, image_url, servings, total_minutes, cuisine, tags, ingredients:[text], method_notes, found, text}
  *      Reads the recipe details the page publishes for search engines (schema.org
- *      Recipe). Nothing is saved: the app shows it to you to check first.
+ *      Recipe), or the caption of a public post (`text`, see Share.gs). Nothing is
+ *      saved: the app shows it to you to check first.
  *  recipes.save    {id?, version?, recipe:{...}, ingredients:[{id?, name, quantity, unit, note,
  *                   preferred_supermarket_id, optional, original_text}]}
  *      -> {recipe, ingredients, removed}. Creates or updates the recipe and its
@@ -14,7 +15,6 @@
  *  data.restoreMany {table, ids} -> records (undo)
  */
 
-var PASTE_ONLY_HOSTS = /(^|\.)(instagram\.com|tiktok\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|xiaohongshu\.com|xhslink\.com|threads\.net)$/i;
 var MAX_INGREDIENTS = 150;
 var MAX_BULK = 300;
 
@@ -25,23 +25,14 @@ var MAX_BULK = 300;
 function recipesImport_(p, ctx) {
   var url = String(p.url || '').trim();
   if (!/^https?:\/\/[^\s"'<>]+$/i.test(url) || url.length > 2000) throw apiError_('INVALID', 'Paste the full link, starting with https://');
-  var host = (/^https?:\/\/([^\/:?#]+)/i.exec(url) || [])[1] || '';
-  if (PASTE_ONLY_HOSTS.test(host)) {
-    throw apiError_('PASTE_ONLY', 'ME can\'t read recipes from ' + host.replace(/^www\./, '') + '. Copy the caption or description and use “Paste a recipe” instead.');
-  }
   rateLimit_('import:' + ctx.member.id, 30, 3600);
-  var res;
-  try {
-    res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, validateHttpsCertificates: true,
-      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
-        'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-GB,en;q=0.9,zh-HK;q=0.8' } });
-  } catch (e) {
-    throw apiError_('IMPORT_FAILED', 'Couldn\'t open that page. Check the link, or paste the recipe instead.');
+  var social = SOCIAL_HOSTS.test(hostOf_(url));
+  var d = null;
+  try { d = readLink_(url); } catch (e) { if (!social) throw e; }
+  if (social && !(d && (d.found || d.text))) {
+    throw apiError_('PASTE_ONLY', 'That post didn\'t show its recipe. Copy the caption or description and use “Paste a recipe” instead.');
   }
-  var code = res.getResponseCode();
-  if (code >= 400) throw apiError_('IMPORT_FAILED', 'That site said no (error ' + code + '). Paste the recipe instead.');
-  var html = String(res.getContentText() || '').slice(0, 3000000);
-  return extractRecipe_(html, url);
+  return d;
 }
 
 /** Finds a schema.org Recipe in a page. Pure function (tested without the network). */

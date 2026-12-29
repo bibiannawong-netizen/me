@@ -13,6 +13,7 @@ import { useSoon, expiryInfo, bindPantryRows, openPantryEditor } from './fridge.
 import { shops, shopLabel } from './foodutil.js';
 import { listItems } from './lists.js';
 import { byId } from './store.js';
+import { sharedNew } from './share.js';
 import { cookSomethingCard, bindCookSomething } from './foodloop.js';
 
 export const home = {
@@ -48,6 +49,8 @@ export const home = {
         <a class="btn" href="#/food/fridge">What's in the fridge <span class="count">${rows('PantryItems').length}</span></a>
       </div>
 
+      ${sharedNew().length ? `<div class="list" style="margin-bottom:12px"><a class="row" href="#/food/recipes"><span class="icon">${icon('book')}</span>
+        <span class="body"><span class="title">${sharedNew().length} shared recipe${sharedNew().length === 1 ? '' : 's'} to check</span></span>${icon('chevron', 'chev')}</a></div>` : ''}
       <section class="card today-card">
         <div class="card-head"><h3 aria-level="2">${icon('todo')} Today</h3><a class="link" href="#/todo/${overdue.length ? 'overdue' : 'today'}">All tasks</a></div>
         ${todayEvents.length ? todayEvents.map(eventLine).join('') : ''}

@@ -2,12 +2,14 @@
 // Chinese), or type one in. Ingredients are proper rows you can edit, scale,
 // send to the grocery list, or plan into your week.
 import { api } from './api.js';
-import { rows, byId, create, createMany, remove, saveRecipe } from './store.js';
+import { rows, byId, create, createMany, remove, update, saveRecipe } from './store.js';
 import { esc, icon, toast, toastError, openSheet, busy } from './ui.js';
 import { today, friendlyDate } from './dates.js';
-import { parseRecipeText, ingredientLines, formatQty, normName } from './ingredients.js';
+import { parseRecipeText, ingredientLines, formatQty, normName, scaledParts, missingAmount } from './ingredients.js';
 import { foodTabs, shopOptions, shopLabel, suggestShop, unitDatalist, safeImg } from './foodutil.js';
 import { listItems } from './lists.js';
+import { sharedSection, bindShared, markShared, toDraft } from './share.js';
+import { openCook } from './cook.js';
 
 let search = '';
 
@@ -39,10 +41,13 @@ export const recipes = {
       <div class="toolbar">
         <input class="input search" id="r-search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes" value="${esc(search)}">
         <button class="btn primary" data-new>${icon('plus')} Recipe</button></div>
+      ${q ? '' : sharedSection()}${!q && all.length && sharedSection() ? '<div class="section-title">Your recipes</div>' : ''}
       ${list.length ? `<div class="recipes">${list.map(recipeCard).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="icon">📖</div>
           <div class="title">${all.length ? 'No recipes match' : 'No recipes yet'}</div>
-          <p>${all.length ? 'Try another word.' : 'Import one from a recipe website, paste one from Instagram, or type your own.'}</p></div></div>`}`;
+          <p>${all.length ? 'Try another word.' : 'Import one from a recipe website, paste one from Instagram, or type your own.'}</p>
+          ${all.length ? '' : '<p style="margin-top:8px"><a href="#/more/share">Set up sharing from your iPhone</a></p>'}</div></div>`}`;
+    bindShared(main, { editor: (d) => openRecipeEditor(null, d), paste: openPaste });
     const s = main.querySelector('#r-search');
     s.addEventListener('input', () => { search = s.value; const pos = s.selectionStart; recipes.render(main, params); const n = main.querySelector('#r-search'); n.focus(); n.setSelectionRange(pos, pos); });
     main.querySelector('[data-new]').addEventListener('click', openNewRecipe);
@@ -65,6 +70,7 @@ function recipePage(main, id) {
   const serves = scaleBy[id] || base;
   const factor = base && serves ? serves / base : 1;
   const ings = ingredientsOf(id);
+  const noAmount = ings.filter(missingAmount).length;
   const img = safeImg(r.image_url);
   const planned = rows('MealPlan').filter(m => m.recipe_id === id && m.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
   main.innerHTML = `${foodTabs('recipes')}
@@ -75,21 +81,41 @@ function recipePage(main, id) {
       <p class="muted">${esc([minutes(r.total_minutes), r.cuisine].filter(Boolean).join(' · '))}
         ${r.url ? ` ${r.total_minutes || r.cuisine ? '· ' : ''}<a href="${esc(/^https?:\/\//.test(r.url) ? r.url : '#')}" target="_blank" rel="noopener noreferrer">Original recipe</a>` : ''}</p>
       ${(r.tags || []).length ? `<p class="recipe-tags">${r.tags.map(t => `<span class="badge">${esc(t)}</span>`).join('')}</p>` : ''}
-      <div class="btn-row" style="margin:12px 0">
-        <button class="btn primary" data-plan>${icon('calendar')} Plan it</button>
-        <button class="btn" data-shop ${ings.length ? '' : 'disabled'}>${icon('cart')} Shop for it</button></div>
+      <div class="btn-row recipe-act">
+        <button class="btn sage" data-cook ${ings.length || r.method_notes ? '' : 'disabled'}>${icon('food')} Cook</button>
+        <button class="btn" data-plan>${icon('calendar')} Plan it</button>
+        <button class="btn" data-shop ${ings.length ? '' : 'disabled'}>${icon('cart')} Shop</button></div>
       ${planned.length ? `<p class="hint">Planned: ${planned.slice(0, 3).map(m => esc(friendlyDate(m.date))).join(', ')}</p>` : ''}
       <div class="recipe-sec"><h3>Ingredients</h3>
-        ${base ? `<label class="inline">Serves <input class="input sm num" id="r-serves" type="number" min="1" max="99" value="${serves}" aria-label="Servings"></label>` : ''}</div>
-      ${ings.length ? `<ul class="ing-list">${ings.map(i => `<li><span class="ing-q">${esc(formatQty(i.quantity != null ? i.quantity * factor : null, i.unit))}</span>
-        <span>${esc(i.name)}${i.note ? ` <span class="muted">${esc(i.note)}</span>` : ''}${i.optional ? ' <span class="badge">optional</span>' : ''}
+        ${base ? `<span class="stepper"><button class="mini" data-less aria-label="Fewer servings" ${serves <= 1 ? 'disabled' : ''}>−</button>
+          <label class="inline">Serves <input class="input sm num" id="r-serves" type="number" inputmode="numeric" min="1" max="99" value="${serves}" aria-label="Servings"></label>
+          <button class="mini" data-more aria-label="More servings" ${serves >= 99 ? 'disabled' : ''}>+</button></span>` : ''}</div>
+      ${base && serves !== base ? `<p class="hint">Changed from ${esc(base)} servings. Amounts inside the method and cooking times are not changed. <button class="linkish" data-orig>Back to ${esc(base)}</button></p>` : ''}
+      ${!base && ings.length ? `<form class="inline-ask" id="f-base"><label for="r-base">How many does this recipe serve? Add it to change the amounts for more or fewer people.</label>
+        <span><input class="input sm num" id="r-base" type="number" inputmode="numeric" min="1" max="99"><button class="btn sm-btn" type="submit">Save</button></span></form>` : ''}
+      ${noAmount && (base || noAmount < ings.length) ? `<p class="hint">${noAmount === 1 ? '1 ingredient has' : `${noAmount} ingredients have`} no amount, so ${noAmount === 1 ? 'it stays' : 'they stay'} as written. <button class="linkish" data-edit2>Add amounts</button></p>` : ''}
+      ${ings.length ? `<ul class="ing-list">${ings.map(i => [i, scaledParts(i, factor)]).map(([i, p]) => `<li><span class="ing-q">${esc(p.qty)}</span>
+        <span>${esc(i.name)}${p.note ? ` <span class="muted">${esc(p.note)}</span>` : ''}${i.optional ? ' <span class="badge">optional</span>' : ''}
         ${i.preferred_supermarket_id && shopLabel(i.preferred_supermarket_id) ? ` <span class="muted">· ${esc(shopLabel(i.preferred_supermarket_id))}</span>` : ''}</span></li>`).join('')}</ul>`
         : '<p class="muted">No ingredients yet. Tap Edit to add them.</p>'}
       ${r.method_notes ? `<div class="recipe-sec"><h3>Method</h3></div><div class="method">${esc(r.method_notes)}</div>` : ''}
       <div class="btn-row" style="margin-top:16px"><button class="btn" data-del>${icon('trash')} Delete</button>
         <button class="btn" data-edit>Edit</button></div>
     </article>`;
-  main.querySelector('#r-serves')?.addEventListener('change', (e) => { scaleBy[id] = Math.max(1, Number(e.target.value) || base); recipePage(main, id); });
+  const setServes = (n) => { scaleBy[id] = Math.min(99, Math.max(1, n || base)); recipePage(main, id); };
+  main.querySelector('#r-serves')?.addEventListener('change', (e) => setServes(Number(e.target.value)));
+  main.querySelector('[data-less]')?.addEventListener('click', () => { setServes(serves - 1); main.querySelector('[data-less]')?.focus(); });
+  main.querySelector('[data-more]')?.addEventListener('click', () => { setServes(serves + 1); main.querySelector('[data-more]')?.focus(); });
+  main.querySelector('[data-orig]')?.addEventListener('click', () => setServes(base));
+  main.querySelector('[data-edit2]')?.addEventListener('click', () => openRecipeEditor(id));
+  main.querySelector('#f-base')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const n = Number(main.querySelector('#r-base').value);
+    if (!(n >= 1 && n <= 99)) return;
+    document.activeElement?.blur();
+    try { await update('Recipes', id, { servings: n }); toast('Saved. You can now change the servings.'); recipePage(main, id); } catch (ex) { toastError(ex); }
+  });
+  main.querySelector('[data-cook]').addEventListener('click', () => openCook(id, factor, serves));
   main.querySelector('[data-edit]').addEventListener('click', () => openRecipeEditor(id));
   main.querySelector('[data-plan]').addEventListener('click', () => openPlanRecipe(id, serves));
   main.querySelector('[data-shop]').addEventListener('click', () => openAddToGrocery(id, factor));
@@ -109,7 +135,7 @@ export function openNewRecipe() {
   const { sheet, close } = openSheet(`<h2>New recipe</h2>
     <div class="list">
       <button class="row" data-how="link"><span class="icon">${icon('link')}</span><span class="body"><span class="title">Import from a link</span>
-        <span class="sub" style="display:block">BBC Good Food, blogs and most recipe websites</span></span>${icon('chevron', 'chev')}</button>
+        <span class="sub" style="display:block">Recipe websites, and public Instagram, TikTok or YouTube posts</span></span>${icon('chevron', 'chev')}</button>
       <button class="row" data-how="paste"><span class="icon">${icon('copy')}</span><span class="body"><span class="title">Paste a recipe</span>
         <span class="sub" style="display:block">From Instagram, TikTok, YouTube or a message. English or 中文</span></span>${icon('chevron', 'chev')}</button>
       <button class="row" data-how="type"><span class="icon">${icon('note')}</span><span class="body"><span class="title">Type it in</span></span>${icon('chevron', 'chev')}</button>
@@ -125,7 +151,7 @@ function openImport() {
     <form id="f-imp" novalidate>
       <div class="field"><label for="imp-url">Recipe link</label>
         <input class="input" id="imp-url" type="url" inputmode="url" placeholder="https://…" autofocus autocomplete="off"></div>
-      <p class="hint">ME reads the recipe details the page publishes, then shows them to you to check before saving.</p>
+      <p class="hint">ME reads the recipe on the page, or the post's caption, then shows them to you to check before saving.</p>
       <div class="error-text" id="imp-err" role="alert"></div>
       <div class="btn-row"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Import</button></div>
     </form>`, { label: 'Import recipe' });
@@ -139,9 +165,10 @@ function openImport() {
       try {
         const d = await api('recipes.import', { url });
         close();
-        if (!d.found) toast('That page didn\'t list its ingredients in a way ME can read. Paste them in.', { ms: 7000 });
-        openRecipeEditor(null, { title: d.title || '', url: d.url, image_url: d.image_url, servings: d.servings, total_minutes: d.total_minutes,
-          cuisine: d.cuisine, tags: d.tags, method_notes: d.method_notes, _ings: d.ingredients.flatMap(t => ingredientLines(t)) });
+        const draft = toDraft(d);
+        if (d.text && draft._ings.length) toast('Read from the post\'s caption. Check everything, then save.', { ms: 7000 });
+        else if (!draft._ings.length) toast('That page didn\'t list its ingredients in a way ME can read. Paste them in.', { ms: 7000 });
+        openRecipeEditor(null, draft);
       } catch (ex) {
         err.innerHTML = esc(ex.message) + (ex.code === 'PASTE_ONLY' ? ' <button class="btn ghost sm-btn" type="button" data-to-paste>Paste instead</button>' : '');
         err.querySelector('[data-to-paste]')?.addEventListener('click', () => { close(); openPaste(url); });
@@ -150,8 +177,9 @@ function openImport() {
   });
 }
 
-function openPaste(url = '') {
+function openPaste(url = '', draft = {}) {
   const { sheet, close } = openSheet(`<h2>Paste a recipe</h2>
+    ${draft._sharedId ? `<p class="hint" style="margin-bottom:10px">ME couldn't see the recipe in this post.${/^https?:/.test(url) ? ` <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open the post</a>, copy its caption and paste it here.` : ''}</p>` : ''}
     <form id="f-paste" novalidate>
       <div class="field"><label for="ps-text">Recipe text</label>
         <textarea class="input" id="ps-text" rows="10" style="min-height:200px" placeholder="Paste the whole caption or message. ME finds the ingredients and the method.&#10;&#10;e.g.&#10;Ingredients:&#10;500g chicken wings&#10;2 tbsp soy sauce&#10;&#10;材料：雞蛋 2隻、豉油 2湯匙" autofocus></textarea></div>
@@ -166,7 +194,8 @@ function openPaste(url = '') {
     if (!text.trim()) { f.querySelector('#ps-err').textContent = 'Paste the recipe text first.'; return; }
     const r = parseRecipeText(text);
     close();
-    openRecipeEditor(null, { title: r.title, url: f.querySelector('#ps-url').value.trim() || null, method_notes: r.method || null, _ings: r.ingredients });
+    openRecipeEditor(null, { ...draft, title: r.title || draft.title || '', url: f.querySelector('#ps-url').value.trim() || null, servings: draft.servings ?? r.servings,
+      total_minutes: draft.total_minutes ?? r.minutes, method_notes: r.method || null, _ings: r.ingredients });
     toast(r.ingredients.length ? `Found ${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'}. Check them, then save.` : 'No ingredients found. Add them below.', { ms: 6000 });
   });
 }
@@ -257,6 +286,7 @@ export function openRecipeEditor(id, draft = {}) {
       try {
         const res = await saveRecipe({ id, recipe, ingredients });
         close(); toast(r ? 'Recipe saved' : 'Recipe added');
+        if (!r && draft._sharedId) markShared(draft._sharedId, res.recipe.id);
         location.hash = '#/food/recipes/' + res.recipe.id;
       } catch (ex) {
         if (ex.code === 'CONFLICT') err.textContent = 'This recipe was changed on another device. Close and open it again to see the latest.';

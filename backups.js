@@ -7,7 +7,7 @@ import { esc, icon, toast, toastError, openSheet, busy, confirmDialog, relativeT
 
 export const TABLE_NAMES = {
   Tasks: 'Tasks', Subtasks: 'Subtasks', Events: 'Events', Reminders: 'Reminders', Ideas: 'Ideas', Projects: 'Projects',
-  Notes: 'Notes', GroceryItems: 'Grocery list', Recipes: 'Recipes', RecipeIngredients: 'Recipe ingredients', MealPlan: 'Meal plan',
+  Notes: 'Notes', GroceryItems: 'Grocery list', Recipes: 'Recipes', SharedRecipes: 'Shared recipes', RecipeIngredients: 'Recipe ingredients', MealPlan: 'Meal plan',
   PantryItems: 'Fridge & pantry', Supermarkets: 'Supermarkets', Categories: 'Categories', MealSlots: 'Meal slots',
   StorageLocations: 'Storage places', Settings: 'Settings'
 };
