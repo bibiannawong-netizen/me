@@ -128,6 +128,8 @@ function nightly() {
       hardDeleteWhere_('Sessions', function (s) {
         return (s.revoked_at && Date.parse(s.revoked_at) < cutoff) || Date.parse(s.expires_at) < cutoff;
       });
+      hardDeleteWhere_('SharedRecipes', function (r) { return r.status === 'added' && Date.parse(r.updated_at) < cutoff; });
+      hardDeleteWhere_('ShareKeys', function (k) { return k.revoked_at && Date.parse(k.revoked_at) < cutoff; });
       notifyNightlyCleanup_();
     });
     pr.deleteProperty('LAST_NIGHTLY_ERROR');

@@ -20,6 +20,7 @@ import { notifications } from './notify.js';
 import { backups } from './backups.js';
 import { notes, openNoteEditor } from './notes.js';
 import { lists } from './lists.js';
+import { shareSetup } from './share.js';
 
 const root = document.getElementById('app');
 
@@ -46,6 +47,7 @@ const ROUTES = [
   [/^#\/more\/about$/, about],
   [/^#\/more\/notifications$/, notifications],
   [/^#\/more\/backups$/, backups],
+  [/^#\/more\/share$/, shareSetup],
   [/^#\/notes$/, notes],
   [/^#\/more\/lists\/([\w-]+)(?:\/(\w+))?$/, lists, (m) => ({ key: m[1], scope: m[2] })]
 ];

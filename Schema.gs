@@ -10,7 +10,7 @@
  *    time (HH:mm, Europe/London), ts (UTC ISO timestamp).
  */
 
-var SCHEMA_VERSION = 3;
+var SCHEMA_VERSION = 4;
 
 /** Columns every user-data table carries, first and in this order. */
 var COMMON_COLUMNS = [
@@ -106,7 +106,18 @@ var TABLES = {
     ['target_date', 'date'], ['idea_id', 'str'], ['colour', 'str'], ['sort_order', 'num']
   ]},
 
+  // ---- schema v4: recipes sent from a phone's Share list, waiting to be checked ----
+  SharedRecipes: { user: true, cols: [
+    ['title', 'str'], ['url', 'str'], ['shared_url', 'str'], ['text', 'str'], ['image_url', 'str'],
+    ['servings', 'num'], ['total_minutes', 'int'], ['cuisine', 'str'], ['tags', 'json'],
+    ['ingredients', 'json'], ['method_notes', 'str'], ['shared_by', 'str'],
+    ['status', 'str'], ['recipe_id', 'str']                  // new | added
+  ]},
+
   // ---- internal tables ----
+  ShareKeys: { user: false, cols: [
+    ['key_hash', 'str'], ['label', 'str'], ['member_id', 'str'], ['last_used_at', 'ts'], ['revoked_at', 'ts']
+  ]},
   Sessions: { user: false, cols: [
     ['token_hash', 'str'], ['member_id', 'str'], ['device_label', 'str'],
     ['last_seen_at', 'ts'], ['expires_at', 'ts'], ['revoked_at', 'ts']

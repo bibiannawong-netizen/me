@@ -534,3 +534,38 @@ h1.logo { font-weight: inherit; }
 .used-some { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .used-some label { font-weight: 600; margin-right: auto; }
 .used-some .input { width: 90px; }
+
+/* ---------- Shared recipes, share set-up, servings, cooking mode (0.9.0) ---------- */
+.shared-list { margin-bottom: 14px; }
+.shared-open { background: none; border: 0; text-align: left; cursor: pointer; flex: 1; min-width: 0; }
+.linkish { background: none; border: 0; padding: 4px 0; color: var(--sky); text-decoration: underline; cursor: pointer; font: inherit; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper .mini { width: var(--tap); height: var(--tap); font-size: 22px; line-height: 1; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.inline-ask { background: var(--gold-l); border: 1px solid #F3E3BA; border-radius: 12px; padding: 12px; margin-top: 4px; margin-bottom: 8px; font-size: 14px; display: grid; gap: 8px; }
+.inline-ask span { display: flex; gap: 8px; align-items: center; }
+.inline-ask .input { width: 84px; }
+.setup-steps { padding-left: 22px; display: grid; gap: 12px; font-size: 15px; color: var(--ink2); margin-bottom: 14px; }
+.setup-steps code { background: var(--warm); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+.copybox { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.copybox code { flex: 1; min-width: 0; overflow-wrap: anywhere; max-height: 62px; overflow-y: auto; padding: 8px; -webkit-user-select: all; user-select: all; }
+body.cooking { overflow: hidden; }
+.cook { position: fixed; inset: 0; z-index: 150; background: var(--cream); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.cook-top { position: sticky; top: 0; z-index: 1; background: var(--cream); display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: calc(10px + var(--safe-t)) 16px 10px; border-bottom: 1px solid var(--line); }
+.cook-wake { font-size: 14px; font-weight: 600; color: var(--sage); }
+.cook-wake.off { color: var(--blush); }
+.cook-warn { margin: 14px 16px 0; padding: 14px; border-radius: 12px; background: var(--blush-l); font-size: 16px; max-width: 728px; }
+.cook-warn .btn { margin-top: 10px; display: flex; }
+.cook-body { padding: 18px 16px calc(40px + var(--safe-b)); max-width: 760px; margin: 0 auto; }
+.cook-body h2 { font-family: var(--serif); font-size: 32px; line-height: 1.2; outline: none; }
+.cook-body h3 { font-family: var(--serif); font-size: 25px; margin: 26px 0 6px; }
+.cook-body h4 { font-size: 19px; margin: 18px 0 2px; color: var(--sage); }
+.cook-serves { font-size: 18px; color: var(--ink2); }
+.cook-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 22px; line-height: 1.4; cursor: pointer; }
+.cook-item input { width: 30px; height: 30px; margin-top: 1px; flex-shrink: 0; accent-color: var(--sage); }
+.cook-item span { min-width: 0; overflow-wrap: anywhere; }
+.cook-item input:checked + span { color: var(--ink3); text-decoration: line-through; }
+.cook-note { font-size: 17px; color: var(--ink3); }
+@media (min-width: 900px) { .cook-warn { margin-left: auto; margin-right: auto; } }
+.recipe-act { margin-top: 12px; margin-bottom: 12px; }
+.recipe-act .btn { padding: 0 8px; }

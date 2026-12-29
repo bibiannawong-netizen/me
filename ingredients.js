@@ -108,16 +108,50 @@ export function parseIngredientLine(line) {
   return { ...out, name, note: note && TO_TASTE.test(note) ? note : note };
 }
 
-const ING_HEAD = /^(?:ingredients?|you(?:'|’)ll need|what you need|shopping list|材料|食材|用料|配料|調味料|调味料|醬汁|酱汁)\s*[:：]?$/i;
-const METHOD_HEAD = /^(?:method|methods|directions?|instructions?|steps?|how to make( it)?|preparation|做法|步驟|步骤|製法|制法|煮法)\s*[:：]?$/i;
+const ING_HEAD = /^(?:(?:the )?ingredients?|you(?:'|’)ll need|what you(?:'|’)?(?:ll)? need|shopping list|材料|食材|用料|配料|所需材料|調味料|调味料|醬汁|酱汁)(?: list)?\s*[:：]?$/i;
+const METHOD_HEAD = /^(?:(?:the )?methods?|directions?|instructions?|steps?|how to make(?: it| this)?|preparation|recipe steps|做法|步驟|步骤|製法|制法|煮法|製作步驟|制作步骤|製作方法|制作方法)\s*[:：]?$/i;
 const SECTION = /^.{1,40}[:：]$/;
 
 const clean = (l) => l.replace(/^[\s\-–—•·*▪︎◦●○✔︎✅☑️🔸🔹▫️]+/u, '').trim();
+/** A heading without its emoji, brackets or "(serves 2)": "🛒【材料】(2人份)" -> "材料". */
+const bare = (l) => l.replace(/[\p{Extended_Pictographic}\uFE0F\u200D🏻-🏿]/gu, '').replace(/[（(][^)）]*[)）]/g, '').replace(/[【】\[\]「」*_~|]/g, '')
+  .replace(/^[\s\-–—•·:：]+|[\s\-–—•·]+$/g, '').trim();
+const isIngHead = (l) => ING_HEAD.test(bare(l)) || ING_HEAD.test(clean(l));
+const isMethodHead = (l) => METHOD_HEAD.test(bare(l)) || METHOD_HEAD.test(clean(l));
+
+/** Captions sometimes arrive as one long line. Puts headings, numbered steps and amounts back on their own lines. */
+function unflatten(text) {
+  let t = String(text || '').replace(/\r\n?/g, '\n');
+  if (t.split('\n').filter(l => l.trim()).length > 3) return t;
+  t = t.replace(/\s*(?:[【\[]\s*)?(\bingredients?|\bmethod|\bdirections|\binstructions|材料|食材|用料|做法|步驟|步骤)(\s*[（(][^)）]{1,20}[)）])?\s*(?:[】\]]\s*[:：]?|[:：])\s*/gi, '\n$1$2:\n');
+  if (t.split('\n').length < 2) return t;
+  let inMethod = false;
+  return t.split('\n').map(l => {
+    if (isMethodHead(l)) { inMethod = true; return l; }
+    if (isIngHead(l)) { inMethod = false; return l; }
+    if (inMethod) return l.replace(/\s+(?=\d{1,2}[.)、]\s*\D)/g, '\n');
+    return l;
+  }).join('\n');
+}
+
+/** "a, b、c" or "200g flour 2 eggs" on one line -> one ingredient per line. */
+function splitIngredientLine(l) {
+  const amounts = l.match(/\d+(?:[.\/]\d+)?|[½⅓⅔¼¾]|少許|適量|少许|适量/g) || [];
+  if (amounts.length < 2) return l;
+  if (/[、；;•·|]/.test(l)) return l.split(/\s*[、；;•·|]\s*/).join('\n');
+  const parts = l.split(/\s*[,，]\s+|，/);
+  if (parts.length > 1 && parts.filter(p => /\d|[½⅓⅔¼¾]|少許|適量|少许|适量/.test(p)).length >= Math.max(2, parts.length / 2)) return parts.join('\n');
+  if (l.length > 45 && amounts.length >= 3) return l.replace(/([^\d\s\/–\-x×~])\s+(?=(?:\d|[½⅓⅔¼¾]))/g, '$1\n');
+  return l;
+}
+
+const SERVES = [/\b(?:serves|servings?|makes|yields?)\s*[:：]?\s*(?:about\s*)?(\d{1,2})\b/i, /\b(\d{1,2})\s*(?:servings?|portions?|people)\b/i, /([一兩两二三四五六七八九十]|\d{1,2})\s*(?:人份|人分量|人用|人食)/];
+const servesIn = (t) => { for (const re of SERVES) { const m = re.exec(t); if (m) { const n = num(m[1]); if (n > 0) return n; } } return null; };
 
 /** Ingredient lines from a block of text (one per line). Headings and blank lines are skipped. */
 export function ingredientLines(text) {
   return String(text || '').split(/\r?\n/).map(l => l.trim())
-    .filter(l => l && !ING_HEAD.test(clean(l)) && !(SECTION.test(clean(l)) && !/\d/.test(l)) && !/^#/.test(l))
+    .filter(l => l && !isIngHead(l) && !(SECTION.test(clean(l)) && !/\d/.test(l)) && !/^#/.test(l))
     .map(parseIngredientLine).filter(i => i.name);
 }
 
@@ -126,28 +160,60 @@ export function ingredientLines(text) {
  * "Ingredients / 材料" section and a "Method / 做法" section when present.
  */
 export function parseRecipeText(text) {
-  const lines = String(text || '').split(/\r?\n/).map(l => l.trim());
-  const iIng = lines.findIndex(l => ING_HEAD.test(clean(l)) || /^(ingredients?|材料|食材)\s*[:：]/i.test(clean(l)));
-  const iMeth = lines.findIndex((l, i) => i > iIng && METHOD_HEAD.test(clean(l)));
+  text = unflatten(text);
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter((l, i, a) => l || (i && a[i - 1]));
+  const inlineIng = /^[^\p{L}\p{N}]*(?:ingredients?|材料|食材|用料)\s*(?:[（(][^)）]*[)）])?\s*[】\]]?\s*[:：]/iu;
+  const iIng = lines.findIndex(l => isIngHead(l) || inlineIng.test(l));
+  const iMeth = lines.findIndex((l, i) => i > iIng && isMethodHead(l));
+  const servings = servesIn(text);
+  const mins = /(?:total time|ready in|takes|時間|时间)\s*[:：]?\s*(?:about\s*)?(\d{1,3})\s*(?:min|分鐘|分钟)/i.exec(text);
   const firstText = lines.find(l => l && !/^#/.test(l)) || '';
   let title = clean(firstText).replace(/[:：]$/, '');
-  if (ING_HEAD.test(title) || title.length > 80) title = '';
+  if (title.length > 80) { const t = title.split(/[.!?。！？|~]|\s[-–—]\s|\s#/)[0].trim(); title = t.length <= 80 ? t : ''; }
+  title = title.replace(/\s*#[^\s#]+/g, '').trim();
+  if (isIngHead(firstText) || inlineIng.test(firstText)) title = '';
   let ingText, method;
   if (iIng !== -1) {
-    const inline = lines[iIng].replace(/^.*?[:：]\s*/, '');
-    const end = iMeth !== -1 ? iMeth : lines.findIndex((l, i) => i > iIng + 1 && !l && !lines[i + 1]);
-    ingText = [inline, ...lines.slice(iIng + 1, end === -1 ? undefined : end)].join('\n');
-    method = iMeth !== -1 ? lines.slice(iMeth + 1).join('\n').trim() : '';
+    const inline = isIngHead(lines[iIng]) ? '' : lines[iIng].replace(/^.*?[:：]\s*/, '');
+    const end = iMeth !== -1 ? iMeth : lines.findIndex((l, i) => i > iIng + 1 && (/^(?:step\s*)?1\s*[.)、]\s*\D/i.test(l) || (!l && lines[i + 1] && !lines.slice(i + 1).some(x => /^\W*(\d|[½⅓⅔¼¾])/.test(x) || /\d\s*(g|kg|ml|克|毫升|湯匙|汤匙|茶匙|隻|個|个)/i.test(x)))));
+    ingText = [inline, ...lines.slice(iIng + 1, end === -1 ? undefined : end)].map(splitIngredientLine).join('\n');
+    method = iMeth !== -1 ? lines.slice(iMeth + 1).join('\n').trim() : end !== -1 ? lines.slice(end).join('\n').trim() : '';
     if (iIng === 0) title = '';
   } else {
     // No headings: lines that look like ingredients (start or end with a quantity) are ingredients.
-    const looks = (l) => /^\s*[-•*]?\s*(\d|[½⅓⅔¼¾]|[半一兩两二三四五六七八九十][隻只個个片條条粒瓣塊块根棵包罐支把杯湯汤茶])/.test(l) || /(\d+\s*(g|kg|ml|克|毫升|湯匙|茶匙|隻|個|tbsp|tsp|cups?)|少許|適量)\s*$/i.test(l);
+    const looks = (l) => l.length < 80 && !/^\d+\s*[.)、]\s*\D/.test(l) && (/^\s*[-•*]?\s*(\d|[½⅓⅔¼¾]|[半一兩两二三四五六七八九十][隻只個个片條条粒瓣塊块根棵包罐支把杯湯汤茶])/.test(l) || /(\d+\s*(g|kg|ml|克|毫升|湯匙|汤匙|茶匙|隻|只|個|个|勺|tbsp|tsp|cups?)|少許|適量|少许|适量)\s*$/i.test(l));
     ingText = lines.filter(looks).join('\n');
-    method = lines.filter(l => l && !looks(l) && clean(l) !== title).join('\n');
+    method = (iMeth !== -1 ? lines.slice(iMeth + 1) : lines).filter(l => l && !looks(l) && l !== firstText).join('\n');
   }
-  method = (method || '').split('\n').filter(l => !/^#\w/.test(l)).join('\n').trim();
-  return { title, ingredients: ingredientLines(ingText), method };
+  method = (method || '').split('\n').filter(l => !/^#/.test(l)).map(l => l.replace(/(?:\s*#[^\s#]+){2,}\s*$/, '')).join('\n').trim();
+  const ingredients = ingredientLines(ingText.replace(/(?:\s*#[^\s#]+)+\s*$/gm, ''));
+  return { title, ingredients, method, servings, minutes: mins ? Number(mins[1]) : null };
 }
+
+/** Method text -> steps for cooking mode: [{text, heading}]. */
+export function methodSteps(text) {
+  let lines = String(text || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
+  if (lines.length === 1) lines = lines[0].split(/\s+(?=\d{1,2}[.)、]\s*\D)/);
+  if (lines.length === 1 && lines[0].length > 160) lines = lines[0].match(/[^.!?。！？]+(?:[.!?。！？]+(?=\s|$|[㐀-鿿])|$)/g)?.map(s => s.trim()).filter(Boolean) || lines;
+  return lines.map(l => {
+    const h = /^—\s*(.+?)\s*—$/.exec(l) || (l.length <= 40 && /^(.+)[:：]$/.exec(l));
+    return h ? { text: h[1], heading: true } : { text: l.replace(/^(?:step\s*)?\d{1,2}\s*(?:[.)、:：]\s*|(?=[\uFE0F\u20E3]))[\uFE0F\u20E3]*\s*/i, '') || l, heading: false };
+  });
+}
+
+const RANGE = new RegExp(`^${QTY}–${QTY}(?:;\\s*(.*))?$`);
+/** Weights in whole grams once they're big enough for it not to matter. */
+const tidy = (q, unit) => ((unit === 'g' || unit === 'ml') && q >= 10 ? Math.round(q) : q);
+/** Amount and note to show for an ingredient at another serving size. Lines with no amount (少許, to taste) are left as written. */
+export function scaledParts(i, factor = 1) {
+  const m = i.quantity != null && RANGE.exec(i.note || '');
+  if (m && Math.abs(num(m[1]) - i.quantity) < 0.01) {
+    return { qty: `${formatQty(tidy(num(m[1]) * factor, i.unit))}–${formatQty(tidy(num(m[2]) * factor, i.unit), i.unit)}`, note: m[3] || null };
+  }
+  return { qty: formatQty(i.quantity != null ? tidy(i.quantity * factor, i.unit) : null, i.unit), note: i.note || null };
+}
+/** True for an ingredient that ought to have an amount but doesn't. */
+export const missingAmount = (i) => i.quantity == null && !/少許|少许|適量|适量|少量|一點|一点|按口味|to taste|as needed|optional|to serve|garnish|for frying|pinch/i.test(`${i.note || ''} ${i.name} ${i.unit || ''}`);
 
 /** "200 g", "1½ tbsp", "2" — for showing a quantity. */
 export function formatQty(q, unit) {

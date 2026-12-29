@@ -28,6 +28,8 @@ Your personal household app: to-dos, calendar, meals, grocery list, recipes, fri
 | `Api.gs` | Data and sync actions |
 | `Notify.gs` | Reminders, overdue alerts, morning and weekly emails (the 5-minute ticker) |
 | `Food.gs` | Recipe import from links, saving recipes with ingredients, bulk clear |
+| `share.js`, `Share.gs` | Share to ME: the phone set-up screen, the inbox of shared recipes, reading links and post captions |
+| `cook.js` | Cooking mode (big text, screen kept on) |
 | `Backup.gs` | The Backups screen: list, back up now, preview, restore |
 | `Setup.gs` | Setup, migrations, nightly backup |
 | `Code.gs` | Web app entry point and routes |

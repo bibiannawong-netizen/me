@@ -24,6 +24,7 @@ export const more = {
       <div class="section-title">Settings</div>
       <div class="list">
         ${row('#/more/notifications', 'bell', 'Notifications', 'Reminders, morning email, weekly summary')}
+        ${row('#/more/share', 'phone', 'Share to ME', 'Send recipes from Instagram, TikTok, Safari…')}
         ${row('#/more/profile', 'user', 'Your profile', `${m?.display_name || ''} · ${m?.email || ''}`)}
         ${row('#/more/devices', 'devices', 'Signed-in devices')}
         ${row('#/more/trash', 'trash', 'Recently deleted', 'Restore anything deleted in the last 30 days')}
@@ -121,7 +122,7 @@ export const devices = {
 
 // ---------------------------------------------------------------------------
 const TABLE_LABEL = { Tasks: 'Task', Subtasks: 'Subtask', Events: 'Event', Reminders: 'Reminder', Supermarkets: 'Supermarket',
-  GroceryItems: 'Grocery item', Recipes: 'Recipe', RecipeIngredients: 'Ingredient', MealSlots: 'Meal slot', MealPlan: 'Meal',
+  GroceryItems: 'Grocery item', Recipes: 'Recipe', SharedRecipes: 'Shared recipe', RecipeIngredients: 'Ingredient', MealSlots: 'Meal slot', MealPlan: 'Meal',
   StorageLocations: 'Storage place', PantryItems: 'Fridge item', Notes: 'Note', Categories: 'Category' };
 
 export const trash = {

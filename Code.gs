@@ -6,7 +6,7 @@
  * Replies are always JSON: {"ok": true, "data": ...} or {"ok": false, "error": {code, message}}.
  */
 
-var APP_VERSION = '0.8.0';
+var APP_VERSION = '0.9.0';
 
 /**
  * action name -> { fn, auth } . auth:false actions work without a session.
@@ -42,6 +42,9 @@ function routes_() { return {
   'notify.check':      { fn: notifyCheck_ },
   'recipes.import':    { fn: recipesImport_ },
   'recipes.save':      { fn: recipesSave_ },
+  'share.keys':        { fn: shareKeys_ },
+  'share.newKey':      { fn: shareNewKey_ },
+  'share.revoke':      { fn: shareRevoke_ },
   'data.deleteMany':   { fn: dataDeleteMany_ },
   'data.restoreMany':  { fn: dataRestoreMany_ },
   'backup.list':       { fn: backupList_ },
@@ -55,7 +58,15 @@ function doGet() {
 }
 
 function doPost(e) {
-  return json_(handle_(e && e.postData ? e.postData.contents : ''));
+  var body = e && e.postData ? e.postData.contents : '';
+  var share = shareRequest_(body);
+  if (share) return ContentService.createTextOutput(handleShare_(share)); // plain words for the iPhone notification
+  return json_(handle_(body));
+}
+
+/** The "Share to ME" Shortcut sends {key, input} with no action. */
+function shareRequest_(body) {
+  try { var r = JSON.parse(body); return r && !r.action && 'key' in r ? r : null; } catch (err) { return null; }
 }
 
 /** Pure request handler (also used by tests). Never throws. */
